@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KIYOMIZU RPG - 高精細ピクセル判定版</title>
+<title>KIYOMIZU WEDDING RPG</title>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -22,14 +22,20 @@
     display: flex; flex-direction: column; align-items: center;
     min-height: 100vh; color: #fff;
   }
-  #wrap { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 10px; }
-  #top-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 6px; flex-wrap: wrap; }
+  #wrap { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 8px; }
+  #top-bar { display: flex; justify-content: space-between; align-items: center; font-size: 11px; gap: 4px; flex-wrap: wrap; }
   .pill-btn {
     background: #2b3348; color: #fff; border: 2px solid #6b7aa0;
     border-radius: 6px; font-family: 'DotGothic16', monospace;
-    font-size: 11px; padding: 4px 8px; cursor: pointer;
+    font-size: 11px; padding: 3px 7px; cursor: pointer;
   }
   .pill-btn.active { background: #b83232; border-color: #ff9999; }
+  .pill-btn.gold { background: #b8860b; border-color: #ffe066; color: #fff; }
+
+  #quest-bar {
+    background: #252c40; border: 2px solid #5068a0; border-radius: 6px;
+    padding: 4px 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;
+  }
 
   #screen-shell {
     position: relative; width: 100%; aspect-ratio: 3 / 2;
@@ -47,19 +53,19 @@
     background: var(--msg-bg); color: var(--msg-text);
     border: 3px solid var(--msg-outer);
     box-shadow: inset 0 0 0 2px var(--msg-inner), 2px 2px 0 rgba(0,0,0,0.35);
-    border-radius: 6px; padding: 3px 10px; font-size: 13px;
+    border-radius: 6px; padding: 3px 10px; font-size: 12px;
     text-shadow: 1px 1px 0 var(--msg-shadow);
-    transform: translateY(-150%); transition: transform 0.25s ease-out; pointer-events: none;
+    transform: translateY(-150%); transition: transform 0.25s ease-out; pointer-events: none; z-index: 5;
   }
   #area-popup.show { transform: translateY(0); }
 
   #msg-win {
-    position: absolute; left: 6px; right: 6px; bottom: 6px; min-height: 62px;
+    position: absolute; left: 6px; right: 6px; bottom: 6px; min-height: 64px;
     background: var(--msg-bg); color: var(--msg-text);
     border: 3px solid var(--msg-outer);
     box-shadow: inset 0 0 0 2px var(--msg-inner), 0 3px 0 rgba(0,0,0,0.35);
     border-radius: 8px; padding: 8px 14px 10px; font-size: 14px; line-height: 1.45;
-    text-shadow: 1px 1px 0 var(--msg-shadow); cursor: pointer; display: none; white-space: pre-line;
+    text-shadow: 1px 1px 0 var(--msg-shadow); cursor: pointer; display: none; white-space: pre-line; z-index: 20;
   }
   #msg-win.open { display: block; }
   #msg-cursor {
@@ -67,6 +73,43 @@
     font-size: 12px; animation: bob 0.6s infinite alternate; display: none;
   }
   @keyframes bob { from { transform: translateY(0); } to { transform: translateY(3px); } }
+
+  /* オーバーレイ（ミニゲーム・クリア画面） */
+  .overlay {
+    position: absolute; inset: 0; background: rgba(15, 20, 35, 0.92);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px; z-index: 30; text-align: center;
+  }
+  .overlay.open { display: flex; }
+  .overlay h2 { margin: 0 0 6px; font-size: 16px; color: #ffe066; }
+  .overlay p { margin: 0 0 10px; font-size: 12px; color: #e2e8f0; line-height: 1.4; }
+
+  /* スライドパズル（カバンから祝儀袋） */
+  #bag-board {
+    position: relative; width: 280px; height: 210px;
+    background: #3d2c20; border: 4px solid #8c6239; border-radius: 8px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.6);
+  }
+  #bag-exit {
+    position: absolute; right: -10px; top: 70px; width: 10px; height: 70px;
+    background: #ffe066; border-radius: 0 4px 4px 0;
+  }
+  .block {
+    position: absolute; border-radius: 6px; border: 2px solid rgba(255,255,255,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #fff; font-weight: bold; cursor: grab;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.35); touch-action: none;
+  }
+  .block.target {
+    background: #e8f0f8; color: #c0392b; border: 3px solid #d94c4c;
+    box-shadow: 0 0 10px rgba(255,224,102,0.8);
+  }
+
+  /* 横スクロール・ジャンプゲーム */
+  #runner-canvas {
+    width: 100%; max-width: 420px; aspect-ratio: 2 / 1;
+    background: #87ceeb; border: 3px solid #fff; border-radius: 6px;
+  }
 
   #controls { display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; }
   .dpad { display: grid; grid-template-columns: 50px 50px 50px; grid-template-rows: 50px 50px 50px; gap: 2px; }
@@ -91,23 +134,52 @@
 
 <div id="wrap">
   <div id="top-bar">
-    <span id="coord">X:288 Y:240</span>
-    <div style="display:flex; gap:6px; align-items:center;">
+    <span id="coord">X:288 Y:250</span>
+    <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+      <button id="btn-mode" class="pill-btn" style="display:none;" onclick="cycleMode()">役:ゲスト</button>
       <button class="pill-btn" onclick="changeZoom(-0.2)">－</button>
       <span id="zoom-lbl">2.4x</span>
       <button class="pill-btn" onclick="changeZoom(0.2)">＋</button>
       <button id="btn-sound" class="pill-btn" onclick="toggleSound()">おと:OFF</button>
-      <button id="btn-debug" class="pill-btn" onclick="toggleDebug()">判定表示:OFF</button>
+      <button id="btn-debug" class="pill-btn" onclick="toggleDebug()">判定:OFF</button>
     </div>
   </div>
 
+  <div id="quest-bar">
+    <span id="quest-text">もくひょう：うけつけに はなしかけよう</span>
+    <span id="kw-count">★ 0/3</span>
+  </div>
+
   <div id="screen-shell">
-    <!-- 内部解像度を2倍(480x320)にして、縮小キャラもボケないようにする -->
     <canvas id="game" width="480" height="320"></canvas>
     <div id="area-popup">エントランス</div>
+
     <div id="msg-win" onclick="advanceMsg()">
       <div id="msg-text"></div>
       <div id="msg-cursor">▼</div>
+    </div>
+
+    <!-- ミニゲーム①：祝儀袋スライドパズル -->
+    <div id="ov-puzzle" class="overlay">
+      <h2>カバンから しゅぎぶくろを だせ！</h2>
+      <p>にもつを ずらして、あかい「しゅぎ」を みぎの でぐちへ だそう！</p>
+      <div id="bag-board"><div id="bag-exit"></div></div>
+      <button class="pill-btn" style="margin-top:10px;" onclick="resetPuzzle()">やりなおす</button>
+    </div>
+
+    <!-- ミニゲーム②：ご祝儀泥棒チェイス -->
+    <div id="ov-runner" class="overlay">
+      <h2>どろぼうを つかまえろ！</h2>
+      <p>画面タップ または [A / スペース] でジャンプ！</p>
+      <canvas id="runner-canvas" width="360" height="180"></canvas>
+      <button class="pill-btn" style="margin-top:8px;" onclick="runnerJump()">ジャンプ！</button>
+    </div>
+
+    <!-- 2Fクリア画面 -->
+    <div id="ov-clear" class="overlay">
+      <h2>🎉 きょしき かいじょう とうちゃく！ 🎉</h2>
+      <p>ぶじに 2Fへ たどりついた！<br>クリアごは 1Fひだりの「ひろうえんかいじょう」にも はいれるぞ！<br>かくしキーワードを 3つあつめると…？</p>
+      <button class="pill-btn gold" onclick="closeClearAndExplore()">1Fへ もどって じゆうたんさく</button>
     </div>
   </div>
 
@@ -125,12 +197,12 @@
 </div>
 
 <script>
-/* ====== ズーム＆キャラサイズ設定 ====== */
-let camZoom = 2.4;       // 画面の拡大倍率（2.4倍）
-const CHAR_SCALE = 0.45; // キャラの大きさ（0.45）
-const BASE_W = 240;      // 基準となるGBA横幅
-const BASE_H = 160;      // 基準となるGBA縦幅
-const RENDER_SCALE = 2;  // 内部解像度倍率（ボケ防止用）
+/* ====== ズーム＆キャラサイズ（ボケ防止高精細設定） ====== */
+let camZoom = 2.4;
+const CHAR_SCALE = 0.45;
+const BASE_W = 240;
+const BASE_H = 160;
+const RENDER_SCALE = 2;
 
 function changeZoom(delta) {
   camZoom = Math.max(1.0, Math.min(3.6, Math.round((camZoom + delta) * 10) / 10));
@@ -155,6 +227,45 @@ function beep(freq, dur=0.04, vol=0.04, type='square') {
   g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
   o.connect(g); g.connect(audioCtx.destination);
   o.start(); o.stop(audioCtx.currentTime + dur);
+}
+function fanfare() {
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 0.05), i * 110));
+}
+
+/* ====== ストーリー進行ステート ====== */
+// 0: 受付前, 1: パズルクリア後→待合で3つ調べる, 2: 事件発生→泥棒ゲーム, 3: 2Fへ移動可, 4: クリア後自由探索
+const state = {
+  phase: 0,
+  inspected: new Set(),
+  keywords: new Set(),
+  secretUnlocked: false,
+  role: 'guest' // 'guest' | 'groom' | 'bride'
+};
+
+function updateQuestBar() {
+  const qt = document.getElementById('quest-text');
+  if (state.phase === 0) qt.textContent = 'もくひょう：うけつけに はなしかけよう';
+  else if (state.phase === 1) qt.textContent = `もくひょう：みぎのへやで しらべよう (${state.inspected.size}/3)`;
+  else if (state.phase === 2) qt.textContent = 'もくひょう：ごしゅぎ どろぼうを おえ！';
+  else if (state.phase === 3) qt.textContent = 'もくひょう：かいだんで 2F(きょしき)へ！';
+  else qt.textContent = 'じゆうたんさくちゅう！ かくしキーワードを さがそう';
+
+  document.getElementById('kw-count').textContent = `★ ${state.keywords.size}/3`;
+  const btnMode = document.getElementById('btn-mode');
+  if (state.secretUnlocked) {
+    btnMode.style.display = 'inline-block';
+    btnMode.classList.add('gold');
+  }
+}
+
+function cycleMode() {
+  if (!state.secretUnlocked) return;
+  const order = ['guest', 'groom', 'bride'];
+  state.role = order[(order.indexOf(state.role) + 1) % order.length];
+  const label = { guest:'役:ゲスト', groom:'役:しんろう', bride:'役:しんぷ' }[state.role];
+  document.getElementById('btn-mode').textContent = label;
+  beep(1046, 0.06, 0.04);
+  showMsg(`モードきりかえ！\n「${label.replace('役:','')}」で かいじょうを あゆむぞ！`);
 }
 
 /* ====== マップ＆マスク画像 ====== */
@@ -198,12 +309,13 @@ maskImg.src = 'mask_1f.png';
 function isWallPixel(x, y) {
   const ix = Math.floor(x), iy = Math.floor(y);
   if (ix < 0 || iy < 0 || ix >= MAP_W || iy >= MAP_H) return true;
+  // クリア前（phase < 4）は左の披露宴会場への侵入をブロック
+  if (state.phase < 4 && ix < 158) return true;
   if (!maskData) return false;
   const i = (iy * MAP_W + ix) * 4;
   return maskData[i+3] > 128 && maskData[i] < 60 && maskData[i+1] < 60 && maskData[i+2] < 60;
 }
 
-// 0.45倍サイズに合わせて足元の当たり判定もコンパクトに調整
 function canMoveTo(cx, cy) {
   const hw = 1.8, hh = 1.5;
   return (
@@ -214,26 +326,28 @@ function canMoveTo(cx, cy) {
   );
 }
 
-/* ====== 4方向ドット絵キャラ（ボケない高精細描画） ====== */
-function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8') {
+/* ====== キャラ描画（ゲスト・新郎・新婦対応） ====== */
+function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false) {
   ctx.save();
-  // 足元の座標をそのままスケールしてシャープに描画
-  ctx.translate(Math.round(cx * RENDER_SCALE), Math.round(cy * RENDER_SCALE));
-  const s = CHAR_SCALE * RENDER_SCALE;
-  ctx.scale(s, s);
+  ctx.translate(cx, cy);
+  ctx.scale(CHAR_SCALE, CHAR_SCALE);
 
-  // 足元の影
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.fillRect(-5, -2, 10, 4);
 
   const bob = (frame === 1 || frame === 3) ? -1 : 0;
   const px = -8, py = -18 + bob;
 
-  // 髪・輪郭
   ctx.fillStyle = '#202028'; ctx.fillRect(px + 3, py, 10, 9);
-  ctx.fillStyle = '#4a3020'; ctx.fillRect(px + 4, py + 1, 8, 4);
+  ctx.fillStyle = isBride ? '#3e2723' : '#4a3020';
+  ctx.fillRect(px + 4, py + 1, 8, 4);
 
-  // 顔・目
+  if (isBride) {
+    // ベール風アクセント
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(px + 3, py - 2, 10, 3);
+  }
+
   if (dir !== 'up') {
     ctx.fillStyle = '#ffd0a8'; ctx.fillRect(px + 4, py + 5, 8, 4);
     ctx.fillStyle = '#202028';
@@ -246,39 +360,57 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8') {
       ctx.fillRect(px + 10.5, py + 6, 1.5, 2);
     }
   } else {
-    ctx.fillStyle = '#4a3020'; ctx.fillRect(px + 4, py + 5, 8, 4);
+    ctx.fillStyle = isBride ? '#3e2723' : '#4a3020';
+    ctx.fillRect(px + 4, py + 5, 8, 4);
   }
 
-  // 体
   ctx.fillStyle = '#202028'; ctx.fillRect(px + 3, py + 9, 10, 6);
   ctx.fillStyle = colorBody; ctx.fillRect(px + 4, py + 10, 8, 4);
 
-  // 足踏みアニメ
   const leftY = (frame === 1) ? -1 : 0;
   const rightY = (frame === 3) ? -1 : 0;
-  ctx.fillStyle = '#303848';
+  ctx.fillStyle = isBride ? '#f0f0f0' : '#303848';
   ctx.fillRect(px + 4, py + 15 + leftY, 3, 3);
   ctx.fillRect(px + 9, py + 15 + rightY, 3, 3);
 
   ctx.restore();
 }
 
-/* ====== プレイヤー・NPC ====== */
-const player = { x: 288, y: 240, dir: 'down', running: false, stepTimer: 0, stepPhase: 0, moving: false };
+/* ====== プレイヤー・NPC・調べられるオブジェクト ====== */
+const player = { x: 288, y: 250, dir: 'up', running: false, stepTimer: 0, stepPhase: 0, moving: false };
+
 const npcs = [
-  { x: 288, y: 200, dir: 'down', color: '#e67e22', text: 'うけつけ「ようこそ！\nきぼうの ひとときを\nおすごし くださいね！」' },
-  { x: 375, y: 200, dir: 'left', color: '#27ae60', text: 'スタッフ「東山庭の テラスには\nパラソルの せきも あります。\nぜひ のぞいてみてね。」' },
-  { x: 96,  y: 170, dir: 'right', color: '#8e44ad', text: 'ゲスト「KIYOMIZUの かいじょう、\nあおい おはなが\nとても きれいだなあ！」' }
+  { id: 'reception', x: 288, y: 210, dir: 'down', color: '#e67e22' },
+  { id: 'staff',     x: 360, y: 190, dir: 'left', color: '#27ae60' },
+  { id: 'guest1',    x: 100, y: 170, dir: 'right', color: '#8e44ad' }
+];
+
+// 待合（右の部屋）の調べられるポイント（3つ以上で事件発生）
+const inspectSpots = [
+  { id: 'album',   x: 355, y: 150, label: 'おもいでアルバム', text: 'ふたりの 大学じだいの しゃしんが\nいっぱい はってある！\n笑顔が まぶしいなあ。' },
+  { id: 'table',   x: 390, y: 175, label: 'ウエルカムテーブル', text: 'かわいい どうぶつたちの\nししゅうハンカチが かざってある！' },
+  { id: 'flower',  x: 355, y: 215, label: 'あおい おはな', text: 'とても きれいな おはなだ。\n東山庭の みどりとも よくあう！' },
+  { id: 'drink',   x: 405, y: 225, label: 'ドリンクバー', text: '「こおり なし」で ちゅうもんできる\nやさしい おもてなしだ！' }
+];
+
+// 2Fへの階段（ワープポイント）
+const stairs2F = { x: 288, y: 145 };
+
+// かくしキーワード（3つ集めるとシークレットモード解放）
+const secretItems = [
+  { id: 'kw1', x: 430, y: 260, word: '『きずな』' },
+  { id: 'kw2', x: 210, y: 265, word: '『えがお』' },
+  { id: 'kw3', x: 95,  y: 120, word: '『みらい』' }
 ];
 
 /* ====== メッセージシステム ====== */
-let msgOpen = false, msgFull = '', msgIdx = 0, msgTimer = null;
+let msgOpen = false, msgFull = '', msgIdx = 0, msgTimer = null, msgAfter = null;
 const msgWin = document.getElementById('msg-win');
 const msgText = document.getElementById('msg-text');
 const msgCursor = document.getElementById('msg-cursor');
 
-function showMsg(text) {
-  msgOpen = true; msgFull = text; msgIdx = 0;
+function showMsg(text, afterCb = null) {
+  msgOpen = true; msgFull = text; msgIdx = 0; msgAfter = afterCb;
   msgText.textContent = ''; msgCursor.style.display = 'none';
   msgWin.classList.add('open');
   clearInterval(msgTimer);
@@ -287,15 +419,171 @@ function showMsg(text) {
     if (msgIdx % 2 === 0 && msgFull[msgIdx] !== ' ' && msgFull[msgIdx] !== '\n') beep(660, 0.02, 0.02);
     msgIdx++;
     if (msgIdx >= msgFull.length) { clearInterval(msgTimer); msgCursor.style.display = 'block'; }
-  }, 26);
+  }, 24);
 }
 function advanceMsg() {
   if (!msgOpen) return;
   if (msgIdx < msgFull.length) {
     clearInterval(msgTimer); msgText.textContent = msgFull; msgIdx = msgFull.length; msgCursor.style.display = 'block';
   } else {
-    beep(990, 0.04, 0.03); msgOpen = false; msgWin.classList.remove('open');
+    beep(990, 0.04, 0.03);
+    msgOpen = false; msgWin.classList.remove('open');
+    const cb = msgAfter; msgAfter = null;
+    if (cb) cb();
   }
+}
+
+/* ====== ミニゲーム①：スライドパズル（カバンから祝儀袋） ====== */
+const CELL = 70; // 4列 x 3行 (280x210)
+let blocks = [];
+function openPuzzle() {
+  document.getElementById('ov-puzzle').classList.add('open');
+  resetPuzzle();
+}
+function resetPuzzle() {
+  // x,y,w,h (マス単位)
+  blocks = [
+    { id:'shugi', label:'しゅぎ', x:0, y:1, w:1, h:1, axis:'h', target:true, color:'#e8f0f8' },
+    { id:'b1', label:'さいふ', x:1, y:0, w:1, h:2, axis:'v', color:'#8d6e63' },
+    { id:'b2', label:'スマホ', x:2, y:1, w:1, h:2, axis:'v', color:'#546e7a' },
+    { id:'b3', label:'ハンカチ', x:0, y:0, w:1, h:1, axis:'h', color:'#5c6bc0' },
+    { id:'b4', label:'カギ', x:2, y:0, w:2, h:1, axis:'h', color:'#26a69a' },
+    { id:'b5', label:'くし', x:3, y:1, w:1, h:2, axis:'v', color:'#ef5350' }
+  ];
+  renderPuzzle();
+}
+function renderPuzzle() {
+  const board = document.getElementById('bag-board');
+  board.querySelectorAll('.block').forEach(el => el.remove());
+  blocks.forEach(b => {
+    const el = document.createElement('div');
+    el.className = 'block' + (b.target ? ' target' : '');
+    el.textContent = b.label;
+    el.style.width = (b.w * CELL - 4) + 'px';
+    el.style.height = (b.h * CELL - 4) + 'px';
+    el.style.left = (b.x * CELL + 2) + 'px';
+    el.style.top = (b.y * CELL + 2) + 'px';
+    if (!b.target) el.style.background = b.color;
+
+    // クリックまたはドラッグで1マスずつ動かす
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const startX = e.clientX, startY = e.clientY;
+      const onUp = (ev) => {
+        window.removeEventListener('pointerup', onUp);
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        let mx = 0, my = 0;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) mx = dx > 0 ? 1 : -1;
+        else if (Math.abs(dy) > 10) my = dy > 0 ? 1 : -1;
+        else {
+          // タップだけでも空いている方向へ動く親切設計
+          if (b.axis === 'h') { if (canSlide(b, 1, 0)) mx = 1; else if (canSlide(b, -1, 0)) mx = -1; }
+          else { if (canSlide(b, 0, -1)) my = -1; else if (canSlide(b, 0, 1)) my = 1; }
+        }
+        if (b.axis === 'h' && mx !== 0 && canSlide(b, mx, 0)) { b.x += mx; beep(520, 0.03, 0.03); }
+        if (b.axis === 'v' && my !== 0 && canSlide(b, 0, my)) { b.y += my; beep(520, 0.03, 0.03); }
+        renderPuzzle();
+        if (b.target && b.x >= 3 && b.y === 1) {
+          fanfare();
+          setTimeout(() => {
+            document.getElementById('ov-puzzle').classList.remove('open');
+            state.phase = 1;
+            updateQuestBar();
+            showMsg('「しゅぎぶくろ」を とりだした！\n\nうけつけ「おあずかり いたします！\nみぎの へや（東山庭）で\nすこし おまちくださいね。」');
+          }, 350);
+        }
+      };
+      window.addEventListener('pointerup', onUp);
+    });
+    board.appendChild(el);
+  });
+}
+function canSlide(target, dx, dy) {
+  const nx = target.x + dx, ny = target.y + dy;
+  if (nx < 0 || ny < 0 || nx + target.w > 4 || ny + target.h > 3) return false;
+  return !blocks.some(o => {
+    if (o.id === target.id) return false;
+    return !(nx + target.w <= o.x || nx >= o.x + o.w || ny + target.h <= o.y || ny >= o.y + o.h);
+  });
+}
+
+/* ====== ミニゲーム②：ご祝儀泥棒チェイス（右スクロール＋ジャンプ） ====== */
+let runnerActive = false, runnerReq = null;
+const rCanvas = document.getElementById('runner-canvas');
+const rCtx = rCanvas.getContext('2d');
+let rPlayer, rThief, rObs, rScroll;
+
+function openRunner() {
+  document.getElementById('ov-runner').classList.add('open');
+  runnerActive = true;
+  rPlayer = { x: 40, y: 130, vy: 0, grounded: true };
+  rThief  = { x: 240, y: 130 };
+  rObs    = [{ x: 180, w: 18, h: 22 }, { x: 330, w: 18, h: 24 }, { x: 470, w: 18, h: 20 }];
+  rScroll = 0;
+  runnerLoop();
+}
+function runnerJump() {
+  if (!runnerActive || !rPlayer.grounded) return;
+  rPlayer.vy = -8.2;
+  rPlayer.grounded = false;
+  beep(660, 0.06, 0.04);
+}
+rCanvas.addEventListener('pointerdown', e => { e.preventDefault(); runnerJump(); });
+
+function runnerLoop() {
+  if (!runnerActive) return;
+  rScroll += 3;
+  // 重力
+  rPlayer.vy += 0.48;
+  rPlayer.y += rPlayer.vy;
+  if (rPlayer.y >= 130) { rPlayer.y = 130; rPlayer.vy = 0; rPlayer.grounded = true; }
+
+  // 少しずつ泥棒との距離が縮まる
+  rThief.x -= 0.35;
+
+  // 障害物移動＆当たり判定
+  let hitObs = false;
+  rObs.forEach(o => {
+    o.x -= 3.2;
+    if (o.x < -30) o.x = 380 + Math.random() * 140;
+    if (rPlayer.x + 14 > o.x && rPlayer.x < o.x + o.w && rPlayer.y + 18 > 148 - o.h) {
+      hitObs = true;
+    }
+  });
+  if (hitObs) {
+    rThief.x = Math.min(280, rThief.x + 18);
+    beep(180, 0.08, 0.04);
+  }
+
+  // 描画
+  rCtx.fillStyle = '#87ceeb'; rCtx.fillRect(0, 0, 360, 180);
+  rCtx.fillStyle = '#558b2f'; rCtx.fillRect(0, 148, 360, 32);
+  rCtx.fillStyle = '#33691e';
+  for (let i = 0; i < 12; i++) rCtx.fillRect(((i * 40) - (rScroll % 40)), 148, 20, 6);
+
+  // 障害物（イス・プランター風）
+  rCtx.fillStyle = '#795548';
+  rObs.forEach(o => rCtx.fillRect(o.x, 148 - o.h, o.w, o.h));
+
+  // プレイヤー
+  rCtx.fillStyle = '#3870c8'; rCtx.fillRect(rPlayer.x, rPlayer.y, 16, 18);
+  rCtx.fillStyle = '#ffd0a8'; rCtx.fillRect(rPlayer.x + 2, rPlayer.y - 6, 12, 8);
+
+  // 泥棒
+  rCtx.fillStyle = '#222'; rCtx.fillRect(rThief.x, rThief.y, 16, 18);
+  rCtx.fillStyle = '#e84848'; rCtx.fillRect(rThief.x + 2, rThief.y + 4, 12, 4);
+
+  // 確保判定（重なったらクリア）
+  if (rPlayer.x + 18 >= rThief.x) {
+    runnerActive = false;
+    fanfare();
+    document.getElementById('ov-runner').classList.remove('open');
+    state.phase = 3;
+    updateQuestBar();
+    showMsg('やった！ ごしゅぎ どろぼうを つかまえた！\n\nスタッフ「そろそろ きょしきが\nはじまるぞー！！\nまんなかの かいだんから 2Fへ どうぞ！」');
+    return;
+  }
+  runnerReq = requestAnimationFrame(runnerLoop);
 }
 
 /* ====== エリア名ポップアップ ====== */
@@ -320,6 +608,15 @@ function checkAreaChange() {
   }
 }
 
+/* ====== クリア後 ====== */
+function closeClearAndExplore() {
+  document.getElementById('ov-clear').classList.remove('open');
+  state.phase = 4;
+  player.x = 288; player.y = 185;
+  updateQuestBar();
+  showMsg('1Fひだりの「ひろうえんかいじょう」への\nとびらが ひらいた！\nあちこちに かくされた\n「キーワード」を 3つさがしてみよう！');
+}
+
 /* ====== 入力 ====== */
 const heldDirs = [];
 const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
@@ -336,6 +633,7 @@ document.querySelectorAll('.dpad button[data-dir]').forEach(btn => {
 
 const keyMap = { ArrowUp:'up', w:'up', ArrowDown:'down', s:'down', ArrowLeft:'left', a:'left', ArrowRight:'right', d:'right' };
 window.addEventListener('keydown', e => {
+  if (runnerActive && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); runnerJump(); return; }
   if (keyMap[e.key]) { e.preventDefault(); pressDir(keyMap[e.key]); }
   if (e.key === 'Shift') player.running = true;
   if (e.key === 'Enter' || e.key === ' ') interact();
@@ -347,15 +645,77 @@ window.addEventListener('keyup', e => {
 function toggleRun() { player.running = !player.running; beep(player.running ? 740 : 440, 0.04, 0.03); }
 
 function interact() {
+  if (runnerActive) { runnerJump(); return; }
   if (msgOpen) { advanceMsg(); return; }
+
   const [dx, dy] = DIRS[player.dir];
-  const fx = player.x + dx * 10, fy = player.y + dy * 10;
-  const npc = npcs.find(n => Math.hypot(n.x - fx, n.y - fy) < 10);
+  const fx = player.x + dx * 12, fy = player.y + dy * 12;
+
+  // 1) かくしキーワード取得チェック
+  const kw = secretItems.find(k => !state.keywords.has(k.id) && Math.hypot(k.x - player.x, k.y - player.y) < 16);
+  if (kw) {
+    state.keywords.add(kw.id);
+    fanfare();
+    updateQuestBar();
+    if (state.keywords.size >= 3 && !state.secretUnlocked) {
+      state.secretUnlocked = true;
+      updateQuestBar();
+      showMsg(`かくしキーワード ${kw.word} を はっけん！\n\n★3つすべて あつまった！\n【シークレットモード かいほう！】\nうえの「役」ボタンから\nしんろう・しんぷで あそべるぞ！`);
+    } else {
+      showMsg(`かくしキーワード ${kw.word} を はっけん！\n（のこり ${3 - state.keywords.size} こ）`);
+    }
+    return;
+  }
+
+  // 2) 待合の調べポイント
+  const spot = inspectSpots.find(s => Math.hypot(s.x - fx, s.y - fy) < 16);
+  if (spot && state.phase >= 1) {
+    beep(880, 0.05, 0.04);
+    state.inspected.add(spot.id);
+    updateQuestBar();
+    if (state.phase === 1 && state.inspected.size >= 3) {
+      showMsg(`【${spot.label}】\n${spot.text}\n\n…！？\nキャーッ！ どろぼうが しゅぎぶくろを\nもって にげていったぞ！！`, () => {
+        state.phase = 2;
+        updateQuestBar();
+        openRunner();
+      });
+    } else {
+      showMsg(`【${spot.label}】\n${spot.text}`);
+    }
+    return;
+  }
+
+  // 3) 2F階段チェック
+  if (state.phase >= 3 && Math.hypot(stairs2F.x - player.x, stairs2F.y - player.y) < 18) {
+    fanfare();
+    document.getElementById('ov-clear').classList.add('open');
+    return;
+  }
+
+  // 4) NPC会話
+  const npc = npcs.find(n => Math.hypot(n.x - fx, n.y - fy) < 14);
   if (npc) {
     const opp = { up:'down', down:'up', left:'right', right:'left' };
     npc.dir = opp[player.dir];
     beep(880, 0.05, 0.04);
-    showMsg(npc.text);
+
+    if (npc.id === 'reception') {
+      if (state.phase === 0) {
+        showMsg('うけつけ「ようこそ！\nおなまえの かくにんを します。\nごしゅぎぶくろを おねがいします！」\n\n（カバンから しゅぎぶくろを とりだそう！）', () => openPuzzle());
+      } else if (state.phase === 1) {
+        showMsg('うけつけ「みぎの へや（東山庭）で\nアルバムや テーブルを みて\nおまちくださいね！」');
+      } else if (state.role === 'groom') {
+        showMsg('うけつけ「しんろうさま！\nきょうは すてきな 1にちに\nなりますように！」');
+      } else if (state.role === 'bride') {
+        showMsg('うけつけ「しんぷさま！\nドレス、とっても おにあいです！」');
+      } else {
+        showMsg('うけつけ「きょうは ごゆっくり\nおたのしみ くださいね！」');
+      }
+    } else if (npc.id === 'staff') {
+      showMsg('スタッフ「ひかる マークの ある\nテーブルや アルバムは\n[A]ボタンで しらべられるよ！」');
+    } else if (npc.id === 'guest1') {
+      showMsg('ゲスト「KIYOMIZUの かいじょう、\nあおい おはなが とても きれいだなあ！」');
+    }
   }
 }
 
@@ -363,7 +723,7 @@ let showDebug = false;
 function toggleDebug() {
   showDebug = !showDebug;
   const b = document.getElementById('btn-debug');
-  b.textContent = showDebug ? '判定表示:ON' : '判定表示:OFF';
+  b.textContent = showDebug ? '判定:ON' : '判定:OFF';
   b.classList.toggle('active', showDebug);
 }
 
@@ -376,17 +736,17 @@ function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
   update(dt);
-  render();
+  render(now);
   requestAnimationFrame(loop);
 }
 
 function update(dt) {
-  if (msgOpen) { player.moving = false; return; }
+  if (msgOpen || runnerActive || document.querySelector('.overlay.open')) { player.moving = false; return; }
   if (heldDirs.length > 0) {
     const dir = heldDirs[0];
     player.dir = dir;
     player.moving = true;
-    const speed = player.running ? 72 : 42; // ズームに合わせて歩く速さも微調整
+    const speed = player.running ? 76 : 46;
     const [dx, dy] = DIRS[dir];
     const nx = player.x + dx * speed * dt;
     const ny = player.y + dy * speed * dt;
@@ -410,8 +770,8 @@ function update(dt) {
   }
 }
 
-function render() {
-  ctx.imageSmoothingEnabled = false; // ドットの滲み防止
+function render(now) {
+  ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const viewW = BASE_W / camZoom;
@@ -422,27 +782,43 @@ function render() {
   camY = Math.max(0, Math.min(MAP_H - viewH, camY));
 
   ctx.save();
-  ctx.scale(camZoom, camZoom);
-  ctx.translate(-Math.round(camX * RENDER_SCALE) / RENDER_SCALE, -Math.round(camY * RENDER_SCALE) / RENDER_SCALE);
+  ctx.scale(RENDER_SCALE * camZoom, RENDER_SCALE * camZoom);
+  ctx.translate(-camX, -camY);
 
-  // 背景マップとマスク（RENDER_SCALE=2で描くため、ワールド座標を2倍して描画）
-  ctx.save();
-  ctx.scale(1, 1);
-  if (mapLoaded) {
-    ctx.drawImage(mapImg, 0, 0, MAP_W * RENDER_SCALE, MAP_H * RENDER_SCALE);
-  } else {
-    ctx.fillStyle = '#333';
-    ctx.fillRect(0, 0, MAP_W * RENDER_SCALE, MAP_H * RENDER_SCALE);
-  }
-  if (showDebug && maskData) {
-    ctx.drawImage(debugCanvas, 0, 0, MAP_W * RENDER_SCALE, MAP_H * RENDER_SCALE);
-  }
-  ctx.restore();
+  if (mapLoaded) ctx.drawImage(mapImg, 0, 0, MAP_W, MAP_H);
+  else { ctx.fillStyle = '#333'; ctx.fillRect(0, 0, MAP_W, MAP_H); }
 
-  // キャラクター描画（内部は高精細2倍解像度で描画）
+  if (showDebug && maskData) ctx.drawImage(debugCanvas, 0, 0, MAP_W, MAP_H);
+
+  // 光るマーカー（調べられる場所・階段・隠しキーワード）
+  const pulse = Math.sin(now * 0.008) > 0;
+  if (state.phase >= 1) {
+    inspectSpots.forEach(s => {
+      if (!state.inspected.has(s.id)) {
+        ctx.fillStyle = pulse ? '#ffe066' : '#ff9800';
+        ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+      }
+    });
+  }
+  if (state.phase >= 3) {
+    ctx.fillStyle = pulse ? '#4fc3f7' : '#0288d1';
+    ctx.fillRect(stairs2F.x - 4, stairs2F.y - 3, 8, 6);
+  }
+  secretItems.forEach(k => {
+    if (!state.keywords.has(k.id)) {
+      ctx.fillStyle = pulse ? '#ff80ab' : '#e91e63';
+      ctx.fillRect(k.x - 1.5, k.y - 1.5, 3, 3);
+    }
+  });
+
+  // プレイヤー衣装切替
+  let pColor = '#3870c8', isBride = false;
+  if (state.role === 'groom') pColor = '#212121';
+  if (state.role === 'bride') { pColor = '#ffffff'; isBride = true; }
+
   const entities = [
     ...npcs.map(n => ({ y: n.y, draw: () => drawHero(ctx, n.x, n.y, n.dir, 0, n.color) })),
-    { y: player.y, draw: () => drawHero(ctx, player.x, player.y, player.dir, player.moving ? player.stepPhase : 0) }
+    { y: player.y, draw: () => drawHero(ctx, player.x, player.y, player.dir, player.moving ? player.stepPhase : 0, pColor, isBride) }
   ];
   entities.sort((a, b) => a.y - b.y).forEach(e => e.draw());
 
@@ -450,6 +826,7 @@ function render() {
 }
 
 checkAreaChange();
+updateQuestBar();
 requestAnimationFrame(loop);
 </script>
 </body>
