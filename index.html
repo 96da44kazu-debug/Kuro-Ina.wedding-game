@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KIYOMIZU RPG - ピクセル判定版（拡大・小キャラ調整）</title>
+<title>KIYOMIZU RPG - 高精細ピクセル判定版</title>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -36,7 +36,11 @@
     background: #000; border: 4px solid #4c5670; border-radius: 8px;
     overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.45); touch-action: none;
   }
-  canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  canvas {
+    width: 100%; height: 100%; display: block;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: pixelated;
+  }
 
   #area-popup {
     position: absolute; top: 8px; left: 8px;
@@ -90,7 +94,7 @@
     <span id="coord">X:288 Y:240</span>
     <div style="display:flex; gap:6px; align-items:center;">
       <button class="pill-btn" onclick="changeZoom(-0.2)">－</button>
-      <span id="zoom-lbl">1.4x</span>
+      <span id="zoom-lbl">2.4x</span>
       <button class="pill-btn" onclick="changeZoom(0.2)">＋</button>
       <button id="btn-sound" class="pill-btn" onclick="toggleSound()">おと:OFF</button>
       <button id="btn-debug" class="pill-btn" onclick="toggleDebug()">判定表示:OFF</button>
@@ -98,7 +102,8 @@
   </div>
 
   <div id="screen-shell">
-    <canvas id="game" width="240" height="160"></canvas>
+    <!-- 内部解像度を2倍(480x320)にして、縮小キャラもボケないようにする -->
+    <canvas id="game" width="480" height="320"></canvas>
     <div id="area-popup">エントランス</div>
     <div id="msg-win" onclick="advanceMsg()">
       <div id="msg-text"></div>
@@ -121,11 +126,14 @@
 
 <script>
 /* ====== ズーム＆キャラサイズ設定 ====== */
-let camZoom = 1.4;       // 画面の拡大倍率（1.0 = 標準, 1.4 = 拡大）
-const CHAR_SCALE = 0.50; // キャラの大きさ（0.65 = 元の65%）
+let camZoom = 2.4;       // 画面の拡大倍率（2.4倍）
+const CHAR_SCALE = 0.45; // キャラの大きさ（0.45）
+const BASE_W = 240;      // 基準となるGBA横幅
+const BASE_H = 160;      // 基準となるGBA縦幅
+const RENDER_SCALE = 2;  // 内部解像度倍率（ボケ防止用）
 
 function changeZoom(delta) {
-  camZoom = Math.max(0.8, Math.min(2.4, Math.round((camZoom + delta) * 10) / 10));
+  camZoom = Math.max(1.0, Math.min(3.6, Math.round((camZoom + delta) * 10) / 10));
   document.getElementById('zoom-lbl').textContent = `${camZoom.toFixed(1)}x`;
 }
 
@@ -195,9 +203,9 @@ function isWallPixel(x, y) {
   return maskData[i+3] > 128 && maskData[i] < 60 && maskData[i+1] < 60 && maskData[i+2] < 60;
 }
 
-// キャラを小さくしたので足元の当たり判定もスリムに調整
+// 0.45倍サイズに合わせて足元の当たり判定もコンパクトに調整
 function canMoveTo(cx, cy) {
-  const hw = 2.5, hh = 2;
+  const hw = 1.8, hh = 1.5;
   return (
     !isWallPixel(cx - hw, cy - hh) &&
     !isWallPixel(cx + hw, cy - hh) &&
@@ -206,40 +214,46 @@ function canMoveTo(cx, cy) {
   );
 }
 
-/* ====== 4方向ドット絵キャラ（縮小描画） ====== */
+/* ====== 4方向ドット絵キャラ（ボケない高精細描画） ====== */
 function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8') {
   ctx.save();
-  ctx.translate(Math.floor(cx), Math.floor(cy));
-  ctx.scale(CHAR_SCALE, CHAR_SCALE);
+  // 足元の座標をそのままスケールしてシャープに描画
+  ctx.translate(Math.round(cx * RENDER_SCALE), Math.round(cy * RENDER_SCALE));
+  const s = CHAR_SCALE * RENDER_SCALE;
+  ctx.scale(s, s);
 
   // 足元の影
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.fillRect(-5, -2, 10, 4);
 
   const bob = (frame === 1 || frame === 3) ? -1 : 0;
   const px = -8, py = -18 + bob;
 
+  // 髪・輪郭
   ctx.fillStyle = '#202028'; ctx.fillRect(px + 3, py, 10, 9);
   ctx.fillStyle = '#4a3020'; ctx.fillRect(px + 4, py + 1, 8, 4);
 
+  // 顔・目
   if (dir !== 'up') {
     ctx.fillStyle = '#ffd0a8'; ctx.fillRect(px + 4, py + 5, 8, 4);
     ctx.fillStyle = '#202028';
     if (dir === 'down') {
-      ctx.fillRect(px + 5, py + 6, 1, 2);
-      ctx.fillRect(px + 10, py + 6, 1, 2);
+      ctx.fillRect(px + 5, py + 6, 1.5, 2);
+      ctx.fillRect(px + 9.5, py + 6, 1.5, 2);
     } else if (dir === 'left') {
-      ctx.fillRect(px + 4, py + 6, 1, 2);
+      ctx.fillRect(px + 4.5, py + 6, 1.5, 2);
     } else if (dir === 'right') {
-      ctx.fillRect(px + 11, py + 6, 1, 2);
+      ctx.fillRect(px + 10.5, py + 6, 1.5, 2);
     }
   } else {
     ctx.fillStyle = '#4a3020'; ctx.fillRect(px + 4, py + 5, 8, 4);
   }
 
+  // 体
   ctx.fillStyle = '#202028'; ctx.fillRect(px + 3, py + 9, 10, 6);
   ctx.fillStyle = colorBody; ctx.fillRect(px + 4, py + 10, 8, 4);
 
+  // 足踏みアニメ
   const leftY = (frame === 1) ? -1 : 0;
   const rightY = (frame === 3) ? -1 : 0;
   ctx.fillStyle = '#303848';
@@ -335,8 +349,8 @@ function toggleRun() { player.running = !player.running; beep(player.running ? 7
 function interact() {
   if (msgOpen) { advanceMsg(); return; }
   const [dx, dy] = DIRS[player.dir];
-  const fx = player.x + dx * 12, fy = player.y + dy * 12;
-  const npc = npcs.find(n => Math.hypot(n.x - fx, n.y - fy) < 12);
+  const fx = player.x + dx * 10, fy = player.y + dy * 10;
+  const npc = npcs.find(n => Math.hypot(n.x - fx, n.y - fy) < 10);
   if (npc) {
     const opp = { up:'down', down:'up', left:'right', right:'left' };
     npc.dir = opp[player.dir];
@@ -372,15 +386,15 @@ function update(dt) {
     const dir = heldDirs[0];
     player.dir = dir;
     player.moving = true;
-    const speed = player.running ? 84 : 50;
+    const speed = player.running ? 72 : 42; // ズームに合わせて歩く速さも微調整
     const [dx, dy] = DIRS[dir];
     const nx = player.x + dx * speed * dt;
     const ny = player.y + dy * speed * dt;
 
-    const hitNpcX = npcs.some(n => Math.hypot(n.x - nx, n.y - player.y) < 7);
+    const hitNpcX = npcs.some(n => Math.hypot(n.x - nx, n.y - player.y) < 5);
     if (canMoveTo(nx, player.y) && !hitNpcX) player.x = nx;
 
-    const hitNpcY = npcs.some(n => Math.hypot(n.x - player.x, n.y - ny) < 7);
+    const hitNpcY = npcs.some(n => Math.hypot(n.x - player.x, n.y - ny) < 5);
     if (canMoveTo(player.x, ny) && !hitNpcY) player.y = ny;
 
     player.stepTimer += dt;
@@ -397,11 +411,11 @@ function update(dt) {
 }
 
 function render() {
+  ctx.imageSmoothingEnabled = false; // ドットの滲み防止
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // ズーム倍率に応じた表示範囲（ワールド座標）
-  const viewW = canvas.width / camZoom;
-  const viewH = canvas.height / camZoom;
+  const viewW = BASE_W / camZoom;
+  const viewH = BASE_H / camZoom;
   let camX = player.x - viewW / 2;
   let camY = player.y - viewH / 2;
   camX = Math.max(0, Math.min(MAP_W - viewW, camX));
@@ -409,18 +423,23 @@ function render() {
 
   ctx.save();
   ctx.scale(camZoom, camZoom);
-  ctx.translate(-Math.floor(camX), -Math.floor(camY));
+  ctx.translate(-Math.round(camX * RENDER_SCALE) / RENDER_SCALE, -Math.round(camY * RENDER_SCALE) / RENDER_SCALE);
 
+  // 背景マップとマスク（RENDER_SCALE=2で描くため、ワールド座標を2倍して描画）
+  ctx.save();
+  ctx.scale(1, 1);
   if (mapLoaded) {
-    ctx.drawImage(mapImg, 0, 0, MAP_W, MAP_H);
+    ctx.drawImage(mapImg, 0, 0, MAP_W * RENDER_SCALE, MAP_H * RENDER_SCALE);
   } else {
-    ctx.fillStyle = '#333'; ctx.fillRect(0, 0, MAP_W, MAP_H);
+    ctx.fillStyle = '#333';
+    ctx.fillRect(0, 0, MAP_W * RENDER_SCALE, MAP_H * RENDER_SCALE);
   }
-
   if (showDebug && maskData) {
-    ctx.drawImage(debugCanvas, 0, 0);
+    ctx.drawImage(debugCanvas, 0, 0, MAP_W * RENDER_SCALE, MAP_H * RENDER_SCALE);
   }
+  ctx.restore();
 
+  // キャラクター描画（内部は高精細2倍解像度で描画）
   const entities = [
     ...npcs.map(n => ({ y: n.y, draw: () => drawHero(ctx, n.x, n.y, n.dir, 0, n.color) })),
     { y: player.y, draw: () => drawHero(ctx, player.x, player.y, player.dir, player.moving ? player.stepPhase : 0) }
