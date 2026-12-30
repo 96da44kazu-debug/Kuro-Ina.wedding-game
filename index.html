@@ -860,4 +860,173 @@ function update(dt) {
     // NPC命中判定
     const hitNpc = activeNpcs.find(n => Math.hypot(n.x - p.x, (n.y - 3) - p.y) < 6.5);
     if (hitNpc) {
-      hitNpc.
+      hitNpc.angryTimer = 1.6;
+      bursts.push({ x: p.x, y: p.y, t: 0, maxT: 0.35, color: p.type === 'flask' ? '#67e8f9' : '#fde047' });
+      beep(200, 0.1, 0.06, 'sawtooth');
+      projectiles.splice(i, 1);
+      if (!msgOpen) showMsg(hitNpc.angryMsg);
+      continue;
+    }
+
+    if (hitWall || p.life <= 0) {
+      bursts.push({ x: p.x, y: p.y, t: 0, maxT: 0.35, color: p.type === 'flask' ? '#67e8f9' : '#e2e8f0' });
+      projectiles.splice(i, 1);
+    }
+  }
+
+  if (msgOpen || document.querySelector('.overlay.open')) { player.moving = false; return; }
+  if (heldDirs.length > 0) {
+    const dir = heldDirs[0];
+    player.dir = dir;
+    player.moving = true;
+    const speed = player.running ? 76 : 46;
+    const [dx, dy] = DIRS[dir];
+    const nx = player.x + dx * speed * dt;
+    const ny = player.y + dy * speed * dt;
+
+    const hitNpcX = activeNpcs.some(n => Math.hypot(n.x - nx, n.y - player.y) < 5);
+    if (canMoveTo(nx, player.y) && !hitNpcX) player.x = nx;
+
+    const hitNpcY = activeNpcs.some(n => Math.hypot(n.x - player.x, n.y - ny) < 5);
+    if (canMoveTo(player.x, ny) && !hitNpcY) player.y = ny;
+
+    if (state.phase >= 3 && Math.abs(player.x - stairs2F.x) < 4 && player.y >= stairs2F.yMin && player.y <= stairs2F.yMax) {
+      fanfare();
+      document.getElementById('ov-clear').classList.add('open');
+    }
+
+    player.stepTimer += dt;
+    if (player.stepTimer > (player.running ? 0.11 : 0.16)) {
+      player.stepTimer = 0;
+      player.stepPhase = (player.stepPhase + 1) % 4;
+    }
+    checkAreaChange();
+    document.getElementById('coord').textContent = `X:${Math.floor(player.x)} Y:${Math.floor(player.y)}`;
+  } else {
+    player.moving = false;
+    player.stepPhase = 0;
+  }
+}
+
+function render(now) {
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#2a2f3d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const viewW = BASE_W / camZoom;
+  const viewH = baseH / camZoom;
+  let camX = player.x - viewW / 2;
+  let camY = player.y - viewH / 2;
+  camX = Math.max(0, Math.min(MAP_W - viewW, camX));
+  camY = Math.max(0, Math.min(MAP_H - viewH, camY));
+
+  ctx.save();
+  ctx.scale(RENDER_SCALE * camZoom, RENDER_SCALE * camZoom);
+  ctx.translate(-camX, -camY);
+
+  if (mapLoaded) {
+    ctx.drawImage(mapImg, 0, 0, MAP_W, MAP_H);
+  } else {
+    ctx.fillStyle = '#3b4252';
+    ctx.fillRect(0, 0, MAP_W, MAP_H);
+    ctx.fillStyle = '#fff';
+    ctx.font = '8px DotGothic16, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(mapError ? 'map_1f.jpeg がみつかりません' : 'よみこみちゅう...', player.x, player.y - 16);
+  }
+
+  if (showDebug && maskData) ctx.drawImage(debugCanvas, 0, 0, MAP_W, MAP_H);
+
+  if (state.phase >= 1 || showDebug) {
+    inspectSpots.forEach(s => {
+      if (!state.inspected.has(s.id) || showDebug) {
+        drawSparkle(ctx, s.x, s.y, now, '#ffe066', '#ff9800');
+      }
+    });
+  }
+
+  if (state.phase >= 3 || showDebug) {
+    drawSparkle(ctx, stairs2F.x, stairs2F.yCenter, now, '#4fc3f7', '#0288d1');
+  }
+
+  secretItems.forEach(k => {
+    if (!state.keywords.has(k.id) || showDebug) {
+      drawSparkle(ctx, k.x, k.y, now, '#ff80ab', '#e91e63');
+    }
+  });
+
+  let pColor = '#3870c8', isBride = false;
+  if (state.role === 'groom') pColor = '#212121';
+  if (state.role === 'bride') { pColor = '#ffffff'; isBride = true; }
+
+  const entities = [
+    ...getActiveNpcs().map(n => ({ y: n.y, draw: () => drawHero(ctx, n.x, n.y, n.dir, 0, n.color, n.isBride, n.angryTimer) })),
+    { y: player.y, draw: () => drawHero(ctx, player.x, player.y, player.dir, player.moving ? player.stepPhase : 0, pColor, isBride, 0) }
+  ];
+  entities.sort((a, b) => a.y - b.y).forEach(e => e.draw());
+
+  // 投てき物描画
+  projectiles.forEach(p => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+    if (p.type === 'ball') {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 0.7; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(3, 0); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#a5f3fc';
+      ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.lineTo(3, 2.5); ctx.lineTo(-3, 2.5); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 0.7; ctx.stroke();
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-0.8, -4.5, 1.6, 1.5);
+    }
+    ctx.restore();
+  });
+
+  // 飛沫エフェクト描画
+  bursts.forEach(b => {
+    const r = (b.t / b.maxT) * 7;
+    ctx.save();
+    ctx.globalAlpha = 1 - (b.t / b.maxT);
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  });
+
+  if (showDebug) {
+    ctx.font = '5px DotGothic16, monospace';
+    ctx.textAlign = 'center';
+
+    ctx.fillStyle = 'rgba(0, 191, 255, 0.35)';
+    ctx.fillRect(stairs2F.x - 4, stairs2F.yMin, 8, stairs2F.yMax - stairs2F.yMin);
+    ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 0.8;
+    ctx.strokeRect(stairs2F.x - 4, stairs2F.yMin, 8, stairs2F.yMax - stairs2F.yMin);
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillText('2F階段', stairs2F.x, stairs2F.yMin - 2);
+
+    inspectSpots.forEach(s => {
+      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 0.7;
+      ctx.strokeRect(s.x - 4, s.y - 4, 8, 8);
+      ctx.fillStyle = '#ffe066';
+      ctx.fillText(s.id, s.x, s.y - 6);
+    });
+
+    secretItems.forEach(k => {
+      ctx.strokeStyle = '#ff80ab'; ctx.lineWidth = 0.7;
+      ctx.strokeRect(k.x - 4, k.y - 4, 8, 8);
+      ctx.fillStyle = '#ff80ab';
+      ctx.fillText(k.id, k.x, k.y - 6);
+    });
+  }
+
+  ctx.restore();
+}
+
+checkAreaChange();
+updateQuestBar();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
