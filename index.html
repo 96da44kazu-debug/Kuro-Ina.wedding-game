@@ -75,7 +75,7 @@
   }
   @keyframes bob { from { transform: translateY(0); } to { transform: translateY(3px); } }
 
-  /* オーバーレイ（ミニゲームiframe・クリア画面） */
+  /* オーバーレイ（ミニゲームiframe・クリア画面・タイトル画面） */
   .overlay {
     position: absolute; inset: 0; background: rgba(15, 20, 35, 0.96);
     display: none; flex-direction: column; align-items: center; justify-content: center;
@@ -88,6 +88,33 @@
   #ov-iframe { padding: 0; background: #1d2230; }
   #minigame-frame {
     width: 100%; height: 100%; border: none; display: block;
+  }
+
+  /* スタート画面（タイトル） */
+  #ov-title {
+    background: linear-gradient(180deg, rgba(16, 22, 38, 0.9) 0%, rgba(28, 38, 62, 0.95) 100%);
+    z-index: 40;
+  }
+  .game-logo {
+    font-size: 24px; color: #ffe066; letter-spacing: 2px; line-height: 1.3;
+    text-shadow: 3px 3px 0 #8c5a00, 0 0 16px rgba(255,224,102,0.5);
+    margin-bottom: 6px;
+  }
+  .game-sub {
+    font-size: 12px; color: #93c5fd; margin-bottom: 18px; letter-spacing: 1px;
+  }
+  .start-btn {
+    background: #d94c4c; color: #fff;
+    border: 3px solid #ffe066; border-radius: 10px;
+    font-family: 'DotGothic16', monospace;
+    font-size: 16px; padding: 8px 28px; cursor: pointer;
+    box-shadow: 0 4px 0 #7f1d1d;
+    animation: pulse 1.4s infinite alternate;
+  }
+  .start-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #7f1d1d; }
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to   { transform: scale(1.05); }
   }
 
   #controls { display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; }
@@ -118,6 +145,7 @@
       <button id="btn-mode" class="pill-btn" style="display:none;" onclick="cycleMode()">役:ゲスト</button>
       <button class="pill-btn dbg" onclick="openMinigame('puzzle.html')">パズルテスト</button>
       <button class="pill-btn dbg" onclick="openMinigame('thief.html')">泥棒テスト</button>
+      <button class="pill-btn dbg" onclick="openMinigame('credits.html')">ロールテスト</button>
       <button class="pill-btn" onclick="changeZoom(-0.2)">－</button>
       <span id="zoom-lbl">2.4x</span>
       <button class="pill-btn" onclick="changeZoom(0.2)">＋</button>
@@ -140,7 +168,7 @@
       <div id="msg-cursor">▼</div>
     </div>
 
-    <!-- 外部ミニゲーム（puzzle.html / thief.html）のiframe重ね表示 -->
+    <!-- 外部ミニゲーム・スタッフロールのiframe重ね表示 -->
     <div id="ov-iframe" class="overlay">
       <iframe id="minigame-frame" src="about:blank" title="ミニゲーム"></iframe>
     </div>
@@ -149,7 +177,18 @@
     <div id="ov-clear" class="overlay">
       <h2>🎉 きょしき かいじょう とうちゃく！ 🎉</h2>
       <p>ぶじに 2Fへ たどりついた！<br>クリアごは 1Fひだりの「ひろうえんかいじょう」にも はいれるぞ！<br>かくしキーワードを 3つあつめると…？</p>
-      <button class="pill-btn gold" onclick="closeClearAndExplore()">1Fへ もどって じゆうたんさく</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+        <button class="pill-btn gold" onclick="openCreditsFromClear()">スタッフロールを みる</button>
+        <button class="pill-btn" onclick="closeClearAndExplore()">1Fへ もどって じゆうたんさく</button>
+      </div>
+    </div>
+
+    <!-- スタート画面 -->
+    <div id="ov-title" class="overlay open">
+      <div class="game-logo">KIYOMIZU<br>WEDDING RPG</div>
+      <div class="game-sub">2027.03.21 SPECIAL EDITION</div>
+      <button class="start-btn" onclick="startGame()">はじめる</button>
+      <p style="margin-top:14px; font-size:11px; color:#94a3b8;">© YOSHIKAZU KURODA</p>
     </div>
   </div>
 
@@ -204,6 +243,12 @@ function fanfare() {
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 0.05), i * 110));
 }
 
+/* ====== スタート画面 ====== */
+function startGame() {
+  document.getElementById('ov-title').classList.remove('open');
+  beep(880, 0.08, 0.05);
+}
+
 /* ====== ストーリー進行ステート ====== */
 const state = {
   phase: 0,
@@ -239,7 +284,7 @@ function cycleMode() {
   showMsg(`モードきりかえ！\n「${label.replace('役:','')}」で かいじょうを あゆむぞ！`);
 }
 
-/* ====== iframe ミニゲーム連携（puzzle.html / thief.html） ====== */
+/* ====== iframe ミニゲーム・スタッフロール連携 ====== */
 function openMinigame(url) {
   heldDirs.length = 0;
   const ov = document.getElementById('ov-iframe');
@@ -255,7 +300,12 @@ function closeMinigame() {
   frame.src = 'about:blank';
 }
 
-// ミニゲームからの postMessage を受信
+function openCreditsFromClear() {
+  document.getElementById('ov-clear').classList.remove('open');
+  openMinigame('credits.html');
+}
+
+// 外部HTMLからの postMessage を受信
 window.addEventListener('message', (e) => {
   const data = e.data;
   if (!data || !data.type) return;
@@ -272,6 +322,11 @@ window.addEventListener('message', (e) => {
     state.phase = 3;
     updateQuestBar();
     showMsg('やった！ ごしゅぎ どろぼうを つかまえた！\n\nスタッフ「そろそろ きょしきが\nはじまるぞー！！\nかいだん(x:229, y:125~143)から 2Fへ どうぞ！」');
+  } else if (data.type === 'credits_end') {
+    closeMinigame();
+    if (state.phase < 4) {
+      closeClearAndExplore();
+    }
   } else if (data.type === 'close_minigame') {
     closeMinigame();
   }
