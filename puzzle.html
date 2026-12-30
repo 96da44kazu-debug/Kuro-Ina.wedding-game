@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>祝儀袋スライドパズル</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 12px;
+    background: #1d2230;
+    font-family: 'DotGothic16', monospace;
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .card {
+    background: #252c40;
+    border: 4px solid #5068a0;
+    border-radius: 12px;
+    padding: 16px;
+    max-width: 360px; width: 100%;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  h1 { margin: 0 0 6px; font-size: 17px; color: #ffe066; }
+  p { margin: 0 0 12px; font-size: 12px; color: #cbd5e1; line-height: 1.5; }
+
+  #board-wrap {
+    display: flex; justify-content: center; align-items: center;
+    margin: 8px 0 14px;
+  }
+  #bag-board {
+    position: relative;
+    width: 280px; height: 210px;
+    background: #3d2c20;
+    border: 5px solid #8c6239;
+    border-radius: 10px;
+    box-shadow: inset 0 0 12px rgba(0,0,0,0.65);
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px);
+    background-size: 70px 70px;
+    touch-action: none;
+  }
+  #bag-exit {
+    position: absolute;
+    right: -18px; top: 68px;
+    width: 18px; height: 74px;
+    background: #ffe066;
+    border-radius: 0 6px 6px 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #3d2c20; font-size: 12px; font-weight: bold;
+    box-shadow: 2px 0 8px rgba(255,224,102,0.5);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  #bag-exit.open {
+    transform: translateX(4px) scaleY(1.1);
+    background: #fff59d;
+  }
+  .block {
+    position: absolute;
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,0.45);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: #fff; font-weight: bold;
+    cursor: grab;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.35);
+    touch-action: none;
+  }
+  .block.dragging {
+    cursor: grabbing;
+    z-index: 10;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.5);
+    filter: brightness(1.08);
+  }
+  .block.target {
+    background: #f8fafc;
+    color: #c0392b;
+    border: 3px solid #d94c4c;
+    box-shadow: 0 0 12px rgba(255,224,102,0.85);
+  }
+
+  /* 祝儀袋を外に出すモーション */
+  .block.exit-anim {
+    z-index: 20;
+    pointer-events: none;
+    animation: pullOut 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes pullOut {
+    0% {
+      transform: translate(0, 0) scale(1);
+      box-shadow: 0 0 12px rgba(255,224,102,0.85);
+    }
+    45% {
+      transform: translate(58px, 0) scale(1.12) rotate(4deg);
+      box-shadow: 0 0 22px rgba(255,224,102,1);
+    }
+    100% {
+      transform: translate(86px, -16px) scale(1.18) rotate(-4deg);
+      box-shadow: 0 0 28px rgba(255,255,255,0.95);
+    }
+  }
+
+  .meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: #94a3b8; margin-bottom: 10px;
+  }
+  .btns { display: flex; gap: 8px; justify-content: center; }
+  .btn {
+    background: #2b3348; color: #fff;
+    border: 2px solid #6b7aa0; border-radius: 8px;
+    font-family: 'DotGothic16', monospace;
+    font-size: 13px; padding: 6px 14px; cursor: pointer;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.gold { background: #b8860b; border-color: #ffe066; }
+
+  #clear-msg {
+    display: none;
+    margin-top: 12px; padding: 10px;
+    background: #1e3a2f; border: 2px solid #4ade80; border-radius: 8px;
+    color: #bbf7d0; font-size: 13px;
+    animation: fadeUp 0.25s ease-out;
+  }
+  #clear-msg.show { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>カバンから しゅぎぶくろを だせ！</h1>
+  <p>にもつを じょうげさゆうに ドラッグして、<br>あかい「しゅぎ」を みぎの でぐちへ だそう！</p>
+
+  <div class="meta">
+    <span id="moves">てすう: 0</span>
+    <span id="status">じゅんびOK</span>
+  </div>
+
+  <div id="board-wrap">
+    <div id="bag-board">
+      <div id="bag-exit">▶</div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="btn" onclick="resetPuzzle()">やりなおす</button>
+    <button class="btn" onclick="closeGame()">とじる</button>
+  </div>
+
+  <div id="clear-msg">
+    🎉 「しゅぎぶくろ」を とりだした！<br>
+    <button class="btn gold" style="margin-top:8px;" onclick="sendClear()">うけつけへ わたす</button>
+  </div>
+</div>
+
+<script>
+const COLS = 4, ROWS = 3, CELL = 70;
+let blocks = [];
+let moveCount = 0;
+let cleared = false;
+let exiting = false;
+let dragState = null;
+
+function resetPuzzle() {
+  moveCount = 0;
+  cleared = false;
+  exiting = false;
+  dragState = null;
+  document.getElementById('moves').textContent = 'てすう: 0';
+  document.getElementById('status').textContent = 'じゅんびOK';
+  document.getElementById('clear-msg').classList.remove('show');
+  document.getElementById('bag-exit').classList.remove('open');
+
+  // どのパーツも上下左右に自由に動かせる
+  blocks = [
+    { id:'shugi', label:'しゅぎ',   x:0, y:1, w:1, h:1, target:true },
+    { id:'b1',    label:'さいふ',   x:1, y:0, w:1, h:2, color:'#8d6e63' },
+    { id:'b2',    label:'スマホ',   x:2, y:1, w:1, h:2, color:'#546e7a' },
+    { id:'b3',    label:'ハンカチ', x:0, y:0, w:1, h:1, color:'#5c6bc0' },
+    { id:'b4',    label:'カギ',     x:1, y:2, w:1, h:1, color:'#26a69a' }
+  ];
+  render();
+}
+
+function canPlace(target, nx, ny) {
+  if (nx < 0 || ny < 0 || nx + target.w > COLS || ny + target.h > ROWS) return false;
+  return !blocks.some(o => {
+    if (o.id === target.id) return false;
+    return !(nx + target.w <= o.x || nx >= o.x + o.w || ny + target.h <= o.y || ny >= o.y + o.h);
+  });
+}
+
+function getMaxDelta(target, dx, dy) {
+  let step = 0;
+  while (canPlace(target, target.x + dx * (step + 1), target.y + dy * (step + 1))) {
+    step++;
+  }
+  return step;
+}
+
+function finishMove(b, nx, ny) {
+  if (nx !== b.x || ny !== b.y) {
+    b.x = nx;
+    b.y = ny;
+    moveCount++;
+    document.getElementById('moves').textContent = `てすう: ${moveCount}`;
+  }
+  render();
+
+  // 出口(x:3, y:1)に到達したら外へ出すモーションを再生してからクリア表示
+  if (b.target && b.x === 3 && b.y === 1) {
+    exiting = true;
+    document.getElementById('status').textContent = 'とりだしちゅう…';
+    document.getElementById('bag-exit').classList.add('open');
+
+    const targetEl = document.querySelector('.block.target');
+    if (targetEl) {
+      targetEl.classList.add('exit-anim');
+    }
+
+    setTimeout(() => {
+      exiting = false;
+      cleared = true;
+      document.getElementById('status').textContent = 'クリア！';
+      document.getElementById('clear-msg').classList.add('show');
+    }, 780);
+  }
+}
+
+function render() {
+  const board = document.getElementById('bag-board');
+  board.querySelectorAll('.block').forEach(el => el.remove());
+
+  blocks.forEach(b => {
+    const el = document.createElement('div');
+    el.className = 'block' + (b.target ? ' target' : '');
+    el.style.width = (b.w * CELL - 4) + 'px';
+    el.style.height = (b.h * CELL - 4) + 'px';
+    el.style.left = (b.x * CELL + 2) + 'px';
+    el.style.top = (b.y * CELL + 2) + 'px';
+    if (!b.target) el.style.background = b.color;
+    el.textContent = b.label;
+
+    el.addEventListener('pointerdown', e => {
+      if (cleared || exiting) return;
+      e.preventDefault();
+      el.classList.add('dragging');
+      dragState = {
+        block: b,
+        el: el,
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: b.x,
+        origY: b.y,
+        axis: null,
+        curDX: 0,
+        curDY: 0,
+        maxRight: getMaxDelta(b, 1, 0) * CELL,
+        maxLeft:  getMaxDelta(b, -1, 0) * CELL,
+        maxDown:  getMaxDelta(b, 0, 1) * CELL,
+        maxUp:    getMaxDelta(b, 0, -1) * CELL
+      };
+    });
+
+    board.appendChild(el);
+  });
+}
+
+window.addEventListener('pointermove', e => {
+  if (!dragState) return;
+  const dx = e.clientX - dragState.startX;
+  const dy = e.clientY - dragState.startY;
+
+  if (!dragState.axis && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+    dragState.axis = Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v';
+  }
+
+  let clampedX = 0;
+  let clampedY = 0;
+
+  if (dragState.axis === 'h') {
+    clampedX = Math.max(-dragState.maxLeft, Math.min(dragState.maxRight, dx));
+  } else if (dragState.axis === 'v') {
+    clampedY = Math.max(-dragState.maxUp, Math.min(dragState.maxDown, dy));
+  }
+
+  dragState.curDX = clampedX;
+  dragState.curDY = clampedY;
+  dragState.el.style.left = (dragState.origX * CELL + 2 + clampedX) + 'px';
+  dragState.el.style.top  = (dragState.origY * CELL + 2 + clampedY) + 'px';
+});
+
+window.addEventListener('pointerup', () => {
+  if (!dragState) return;
+  const ds = dragState;
+  dragState = null;
+  ds.el.classList.remove('dragging');
+
+  if (Math.abs(ds.curDX) > 8 || Math.abs(ds.curDY) > 8) {
+    const moveCellsX = Math.round(ds.curDX / CELL);
+    const moveCellsY = Math.round(ds.curDY / CELL);
+    const nx = ds.origX + moveCellsX;
+    const ny = ds.origY + moveCellsY;
+    if (canPlace(ds.block, nx, ny)) {
+      finishMove(ds.block, nx, ny);
+      return;
+    }
+    render();
+    return;
+  }
+
+  const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
+  const valid = dirs.filter(([mx, my]) => canPlace(ds.block, ds.block.x + mx, ds.block.y + my));
+  if (valid.length >= 1) {
+    finishMove(ds.block, ds.block.x + valid[0][0], ds.block.y + valid[0][1]);
+  } else {
+    render();
+  }
+});
+
+window.addEventListener('pointercancel', () => {
+  if (!dragState) return;
+  dragState.el.classList.remove('dragging');
+  dragState = null;
+  render();
+});
+
+function sendClear() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'puzzle_clear', moves: moveCount }, '*');
+  } else {
+    alert('単体テスト中：クリア！（本編に組み込むと受付イベントへ戻ります）');
+  }
+}
+
+function closeGame() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'close_minigame' }, '*');
+  } else {
+    resetPuzzle();
+  }
+}
+
+resetPuzzle();
+</script>
+</body>
+</html>

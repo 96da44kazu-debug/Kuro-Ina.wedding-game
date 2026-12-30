@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ご祝儀泥棒チェイス</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 12px;
+    background: #1d2230;
+    font-family: 'DotGothic16', monospace;
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh;
+  }
+  .card {
+    background: #252c40;
+    border: 4px solid #5068a0;
+    border-radius: 12px;
+    padding: 16px;
+    max-width: 480px; width: 100%;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  h1 { margin: 0 0 6px; font-size: 17px; color: #ffe066; }
+  p { margin: 0 0 10px; font-size: 12px; color: #cbd5e1; }
+
+  #bar-wrap {
+    width: 100%; height: 12px;
+    background: #111827; border: 2px solid #475569; border-radius: 999px;
+    overflow: hidden; margin-bottom: 10px;
+  }
+  #dist-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #fde047);
+    transition: width 0.1s linear;
+  }
+
+  canvas {
+    width: 100%; aspect-ratio: 2 / 1;
+    background: #87ceeb;
+    border: 3px solid #fff;
+    border-radius: 8px;
+    display: block;
+    image-rendering: pixelated;
+    touch-action: none;
+  }
+
+  .btns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    background: #2b3348; color: #fff;
+    border: 2px solid #6b7aa0; border-radius: 8px;
+    font-family: 'DotGothic16', monospace;
+    font-size: 14px; padding: 8px 16px; cursor: pointer;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.jump { background: #d94c4c; border-color: #f49797; min-width: 140px; font-size: 16px; }
+  .btn.gold { background: #b8860b; border-color: #ffe066; }
+
+  #clear-msg {
+    display: none;
+    margin-top: 12px; padding: 10px;
+    background: #1e3a2f; border: 2px solid #4ade80; border-radius: 8px;
+    color: #bbf7d0; font-size: 13px;
+  }
+  #clear-msg.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>ごしゅぎ どろぼうを つかまえろ！</h1>
+  <p>画面タップ または [スペース / ジャンプ] で しょうがいぶつを とびこえよう！</p>
+
+  <div id="bar-wrap"><div id="dist-bar"></div></div>
+
+  <canvas id="c" width="360" height="180"></canvas>
+
+  <div class="btns">
+    <button class="btn jump" onclick="jump()">ジャンプ！</button>
+    <button class="btn" onclick="startGame()">リスタート</button>
+    <button class="btn" onclick="closeGame()">とじる</button>
+  </div>
+
+  <div id="clear-msg">
+    🎉 どろぼうを つかまえた！ ごしゅぎぶくろ とりかえしたぞ！<br>
+    <button class="btn gold" style="margin-top:8px;" onclick="sendClear()">本編へ もどる</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const GROUND_Y = 148;
+
+let active = false;
+let cleared = false;
+let scroll = 0;
+let hitFlash = 0;
+
+let player, thief, obstacles;
+const START_THIEF_X = 250;
+
+function startGame() {
+  active = true;
+  cleared = false;
+  scroll = 0;
+  hitFlash = 0;
+  document.getElementById('clear-msg').classList.remove('show');
+
+  player = { x: 40, y: GROUND_Y - 18, vy: 0, grounded: true };
+  thief  = { x: START_THIEF_X, y: GROUND_Y - 18 };
+  obstacles = [
+    { x: 200, w: 18, h: 20 },
+    { x: 340, w: 18, h: 26 },
+    { x: 490, w: 20, h: 20 }
+  ];
+  requestAnimationFrame(loop);
+}
+
+function jump() {
+  if (!active || cleared || !player.grounded) return;
+  player.vy = -8.6;
+  player.grounded = false;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  jump();
+});
+window.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    jump();
+  }
+});
+
+function loop() {
+  if (!active) return;
+
+  scroll += 3.4;
+
+  // プレイヤー重力
+  player.vy += 0.48;
+  player.y += player.vy;
+  if (player.y >= GROUND_Y - 18) {
+    player.y = GROUND_Y - 18;
+    player.vy = 0;
+    player.grounded = true;
+  }
+
+  // 少しずつ泥棒との距離が縮まる
+  thief.x -= 0.42;
+
+  // 障害物の移動・当たり判定
+  let hit = false;
+  obstacles.forEach(o => {
+    o.x -= 3.4;
+    if (o.x < -30) {
+      o.x = 380 + Math.random() * 140;
+      o.h = 18 + Math.floor(Math.random() * 12);
+    }
+    if (
+      player.x + 14 > o.x &&
+      player.x + 2 < o.x + o.w &&
+      player.y + 18 > GROUND_Y - o.h
+    ) {
+      hit = true;
+    }
+  });
+
+  if (hit && hitFlash <= 0) {
+    hitFlash = 18;
+    thief.x = Math.min(290, thief.x + 24); // ぶつかると少し逃げられる
+  }
+  if (hitFlash > 0) hitFlash--;
+
+  // ゲージ更新
+  const progress = Math.max(0, Math.min(100, ((START_THIEF_X - thief.x) / (START_THIEF_X - (player.x + 16))) * 100));
+  document.getElementById('dist-bar').style.width = `${progress}%`;
+
+  // 描画：空・雲
+  ctx.fillStyle = '#87ceeb';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (let i = 0; i < 4; i++) {
+    const cx = ((i * 120) - (scroll * 0.3 % 120)) + 20;
+    ctx.fillRect(cx, 26 + (i % 2) * 14, 34, 10);
+    ctx.fillRect(cx + 8, 20 + (i % 2) * 14, 18, 6);
+  }
+
+  // 地面（京都・東山庭っぽい芝生と石畳）
+  ctx.fillStyle = '#558b2f';
+  ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+  ctx.fillStyle = '#33691e';
+  for (let i = 0; i < 14; i++) {
+    ctx.fillRect(((i * 36) - (scroll % 36)), GROUND_Y, 18, 6);
+  }
+
+  // 障害物（イス・プランター風）
+  obstacles.forEach(o => {
+    ctx.fillStyle = '#795548';
+    ctx.fillRect(o.x, GROUND_Y - o.h, o.w, o.h);
+    ctx.fillStyle = '#4e342e';
+    ctx.fillRect(o.x, GROUND_Y - o.h, o.w, 4);
+  });
+
+  // プレイヤー
+  if (hitFlash % 4 < 2) {
+    ctx.fillStyle = '#3870c8';
+    ctx.fillRect(player.x, player.y, 16, 18);
+    ctx.fillStyle = '#ffd0a8';
+    ctx.fillRect(player.x + 2, player.y - 6, 12, 8);
+    ctx.fillStyle = '#202028';
+    ctx.fillRect(player.x + 10, player.y - 4, 2, 2);
+  }
+
+  // 泥棒（ご祝儀袋を抱えている）
+  const bob = Math.sin(scroll * 0.25) * 2;
+  ctx.fillStyle = '#222';
+  ctx.fillRect(thief.x, thief.y + bob, 16, 18);
+  ctx.fillStyle = '#e84848';
+  ctx.fillRect(thief.x + 2, thief.y + 4 + bob, 12, 4);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(thief.x - 5, thief.y + 6 + bob, 6, 8); // 祝儀袋
+  ctx.fillStyle = '#e84848';
+  ctx.fillRect(thief.x - 3, thief.y + 9 + bob, 2, 2);
+
+  // 確保判定（重なったらクリア）
+  if (player.x + 16 >= thief.x) {
+    active = false;
+    cleared = true;
+    document.getElementById('dist-bar').style.width = '100%';
+    document.getElementById('clear-msg').classList.add('show');
+    return;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+function sendClear() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'thief_clear' }, '*');
+  } else {
+    alert('単体テスト中：クリア！（本編に組み込むと挙式イベントへ戻ります）');
+  }
+}
+
+function closeGame() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'close_minigame' }, '*');
+  } else {
+    startGame();
+  }
+}
+
+startGame();
+</script>
+</body>
+</html>
