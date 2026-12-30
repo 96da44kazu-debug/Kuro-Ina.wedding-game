@@ -44,7 +44,7 @@
     padding: 4px 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;
   }
 
-  /* モニター比率を縦に大きくして見やすく */
+  /* モニター比率を縦に大きくして見やすく（Canvas側も自動追従して歪まない） */
   #screen-shell {
     position: relative; width: 100%; aspect-ratio: 4 / 3;
     background: #2a2f3d; border: 4px solid #4c5670; border-radius: 8px;
@@ -227,12 +227,27 @@
 </div>
 
 <script>
-/* ====== ズーム＆キャラサイズ（ボケ防止高精細設定） ====== */
+/* ====== ズーム＆キャラサイズ（ボケ・引き延ばし防止高精細設定） ====== */
 let camZoom = 2.4;
 const CHAR_SCALE = 0.45;
 const BASE_W = 240;
-const BASE_H = 180;
 const RENDER_SCALE = 2;
+
+const shellEl = document.getElementById('screen-shell');
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let baseH = 180;
+
+function resizeCanvas() {
+  const w = shellEl.clientWidth || 480;
+  const h = shellEl.clientHeight || 360;
+  const aspect = h / w;
+  canvas.width = BASE_W * RENDER_SCALE;
+  baseH = Math.round(BASE_W * aspect);
+  canvas.height = baseH * RENDER_SCALE;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
 function changeZoom(delta) {
   camZoom = Math.max(1.0, Math.min(3.6, Math.round((camZoom + delta) * 10) / 10));
@@ -267,6 +282,7 @@ function fanfare() {
 /* ====== スタート画面 ====== */
 function startGame() {
   document.getElementById('ov-title').classList.remove('open');
+  resizeCanvas();
   beep(880, 0.08, 0.05);
 }
 
@@ -278,6 +294,10 @@ const state = {
   secretUnlocked: false,
   role: 'guest'
 };
+
+// 披露宴のテーブル席（新郎・新婦の初期位置＆スタート位置）
+const GROOM_SEAT = { x: 86, y: 150 };
+const BRIDE_SEAT = { x: 104, y: 150 };
 
 function updateQuestBar() {
   const qt = document.getElementById('quest-text');
@@ -315,10 +335,19 @@ function cycleMode() {
   document.getElementById('btn-mode').textContent = label;
   updateQuestBar();
   beep(1046, 0.06, 0.04);
+
   if (state.role === 'groom') {
-    showMsg('モードきりかえ！\n「しんろう」は Bボタン(X)で\nバレーボールを なげられる！（2回まで壁で反射）');
+    player.x = GROOM_SEAT.x;
+    player.y = GROOM_SEAT.y;
+    player.dir = 'down';
+    checkAreaChange();
+    showMsg('モードきりかえ！\nひろうえん テーブルせきから スタート！\n「しんろう」は Bボタン(X)で\nバレーボールを なげられる！（2回まで壁で反射）');
   } else if (state.role === 'bride') {
-    showMsg('モードきりかえ！\n「しんぷ」は Bボタン(X)で\nフラスコを なげられる！');
+    player.x = BRIDE_SEAT.x;
+    player.y = BRIDE_SEAT.y;
+    player.dir = 'down';
+    checkAreaChange();
+    showMsg('モードきりかえ！\nひろうえん テーブルせきから スタート！\n「しんぷ」は Bボタン(X)で\nフラスコを なげられる！');
   } else {
     showMsg('モードきりかえ！\n「ゲスト」で かいじょうを あゆむぞ！');
   }
@@ -507,7 +536,6 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, a
   ctx.fillRect(px + 4, py + 15 + leftY, 3, 3);
   ctx.fillRect(px + 9, py + 15 + rightY, 3, 3);
 
-  // 怒りマーク
   if (angryTimer > 0) {
     ctx.fillStyle = '#ff3b30';
     ctx.font = 'bold 12px DotGothic16, monospace';
@@ -536,10 +564,21 @@ function drawSparkle(ctx, x, y, now, colorMain, colorSub) {
 const player = { x: 288, y: 250, dir: 'up', running: false, stepTimer: 0, stepPhase: 0, moving: false };
 
 const npcs = [
-  { id: 'reception', x: 288, y: 210, dir: 'down', color: '#e67e22', angryTimer: 0, angryMsg: 'うけつけ「イテッ！\nかいじょうの なかで\nものを なげないで ください！」' },
-  { id: 'staff',     x: 360, y: 190, dir: 'left', color: '#27ae60', angryTimer: 0, angryMsg: 'スタッフ「うわっ、あぶないっ！\nゲストに あたらないようにね！」' },
-  { id: 'guest1',    x: 100, y: 170, dir: 'right', color: '#8e44ad', angryTimer: 0, angryMsg: 'ゲスト「おっ！ いきなり なんだ！？\nびっくりしたなあ！」' }
+  { id: 'reception', x: 288, y: 210, dir: 'down', color: '#e67e22', isBride: false, angryTimer: 0, angryMsg: 'うけつけ「イテッ！\nかいじょうの なかで\nものを なげないで ください！」' },
+  { id: 'staff',     x: 360, y: 190, dir: 'left', color: '#27ae60', isBride: false, angryTimer: 0, angryMsg: 'スタッフ「うわっ、あぶないっ！\nゲストに あたらないようにね！」' },
+  { id: 'guest1',    x: 100, y: 170, dir: 'right', color: '#8e44ad', isBride: false, angryTimer: 0, angryMsg: 'ゲスト「おっ！ いきなり なんだ！？\nびっくりしたなあ！」' },
+  // 披露宴テーブル席の新郎・新婦
+  { id: 'groom_npc', x: GROOM_SEAT.x, y: GROOM_SEAT.y, dir: 'down', color: '#212121', isBride: false, angryTimer: 0, angryMsg: 'しんろう「イテッ！ なにするんだー！」' },
+  { id: 'bride_npc', x: BRIDE_SEAT.x, y: BRIDE_SEAT.y, dir: 'down', color: '#ffffff', isBride: true,  angryTimer: 0, angryMsg: 'しんぷ「きゃっ！ あぶないよー！」' }
 ];
+
+function getActiveNpcs() {
+  return npcs.filter(n => {
+    if (state.role === 'groom' && n.id === 'groom_npc') return false;
+    if (state.role === 'bride' && n.id === 'bride_npc') return false;
+    return true;
+  });
+}
 
 const inspectSpots = [
   { id: 'album',   x: 355, y: 150, label: 'おもいでアルバム', text: 'ふたりの 大学じだいの しゃしんが\nいっぱい はってある！\n笑顔が まぶしいなあ。' },
@@ -717,7 +756,7 @@ function interact() {
     return;
   }
 
-  const npc = npcs.find(n => Math.hypot(n.x - fx, n.y - fy) < 14);
+  const npc = getActiveNpcs().find(n => Math.hypot(n.x - fx, n.y - fy) < 14);
   if (npc) {
     const opp = { up:'down', down:'up', left:'right', right:'left' };
     npc.dir = opp[player.dir];
@@ -739,6 +778,10 @@ function interact() {
       showMsg('スタッフ「キラキラ ひかる ばしょは\n[A]ボタンで しらべられるよ！」');
     } else if (npc.id === 'guest1') {
       showMsg('ゲスト「KIYOMIZUの かいじょう、\nあおい おはなが とても きれいだなあ！」');
+    } else if (npc.id === 'groom_npc') {
+      showMsg('しんろう「きょうは きてくれて\nほんとうに ありがとう！」');
+    } else if (npc.id === 'bride_npc') {
+      showMsg('しんぷ「ゆっくり たのしんで\nいってね！」');
     }
   }
 }
@@ -752,8 +795,6 @@ function toggleDebug() {
 }
 
 /* ====== メインループ ====== */
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
 let lastTime = performance.now();
 
 function loop(now) {
@@ -769,8 +810,10 @@ function loop(now) {
 }
 
 function update(dt) {
+  const activeNpcs = getActiveNpcs();
+
   // NPCの怒りタイマー減算
-  npcs.forEach(n => {
+  activeNpcs.forEach(n => {
     if (n.angryTimer > 0) n.angryTimer = Math.max(0, n.angryTimer - dt);
   });
 
@@ -815,175 +858,6 @@ function update(dt) {
     }
 
     // NPC命中判定
-    const hitNpc = npcs.find(n => Math.hypot(n.x - p.x, (n.y - 3) - p.y) < 6.5);
+    const hitNpc = activeNpcs.find(n => Math.hypot(n.x - p.x, (n.y - 3) - p.y) < 6.5);
     if (hitNpc) {
-      hitNpc.angryTimer = 1.6;
-      bursts.push({ x: p.x, y: p.y, t: 0, maxT: 0.35, color: p.type === 'flask' ? '#67e8f9' : '#fde047' });
-      beep(200, 0.1, 0.06, 'sawtooth');
-      projectiles.splice(i, 1);
-      if (!msgOpen) showMsg(hitNpc.angryMsg);
-      continue;
-    }
-
-    if (hitWall || p.life <= 0) {
-      bursts.push({ x: p.x, y: p.y, t: 0, maxT: 0.35, color: p.type === 'flask' ? '#67e8f9' : '#e2e8f0' });
-      projectiles.splice(i, 1);
-    }
-  }
-
-  if (msgOpen || document.querySelector('.overlay.open')) { player.moving = false; return; }
-  if (heldDirs.length > 0) {
-    const dir = heldDirs[0];
-    player.dir = dir;
-    player.moving = true;
-    const speed = player.running ? 76 : 46;
-    const [dx, dy] = DIRS[dir];
-    const nx = player.x + dx * speed * dt;
-    const ny = player.y + dy * speed * dt;
-
-    const hitNpcX = npcs.some(n => Math.hypot(n.x - nx, n.y - player.y) < 5);
-    if (canMoveTo(nx, player.y) && !hitNpcX) player.x = nx;
-
-    const hitNpcY = npcs.some(n => Math.hypot(n.x - player.x, n.y - ny) < 5);
-    if (canMoveTo(player.x, ny) && !hitNpcY) player.y = ny;
-
-    if (state.phase >= 3 && Math.abs(player.x - stairs2F.x) < 4 && player.y >= stairs2F.yMin && player.y <= stairs2F.yMax) {
-      fanfare();
-      document.getElementById('ov-clear').classList.add('open');
-    }
-
-    player.stepTimer += dt;
-    if (player.stepTimer > (player.running ? 0.11 : 0.16)) {
-      player.stepTimer = 0;
-      player.stepPhase = (player.stepPhase + 1) % 4;
-    }
-    checkAreaChange();
-    document.getElementById('coord').textContent = `X:${Math.floor(player.x)} Y:${Math.floor(player.y)}`;
-  } else {
-    player.moving = false;
-    player.stepPhase = 0;
-  }
-}
-
-function render(now) {
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#2a2f3d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const viewW = BASE_W / camZoom;
-  const viewH = BASE_H / camZoom;
-  let camX = player.x - viewW / 2;
-  let camY = player.y - viewH / 2;
-  camX = Math.max(0, Math.min(MAP_W - viewW, camX));
-  camY = Math.max(0, Math.min(MAP_H - viewH, camY));
-
-  ctx.save();
-  ctx.scale(RENDER_SCALE * camZoom, RENDER_SCALE * camZoom);
-  ctx.translate(-camX, -camY);
-
-  if (mapLoaded) {
-    ctx.drawImage(mapImg, 0, 0, MAP_W, MAP_H);
-  } else {
-    ctx.fillStyle = '#3b4252';
-    ctx.fillRect(0, 0, MAP_W, MAP_H);
-    ctx.fillStyle = '#fff';
-    ctx.font = '8px DotGothic16, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(mapError ? 'map_1f.jpeg がみつかりません' : 'よみこみちゅう...', player.x, player.y - 16);
-  }
-
-  if (showDebug && maskData) ctx.drawImage(debugCanvas, 0, 0, MAP_W, MAP_H);
-
-  if (state.phase >= 1 || showDebug) {
-    inspectSpots.forEach(s => {
-      if (!state.inspected.has(s.id) || showDebug) {
-        drawSparkle(ctx, s.x, s.y, now, '#ffe066', '#ff9800');
-      }
-    });
-  }
-
-  if (state.phase >= 3 || showDebug) {
-    drawSparkle(ctx, stairs2F.x, stairs2F.yCenter, now, '#4fc3f7', '#0288d1');
-  }
-
-  secretItems.forEach(k => {
-    if (!state.keywords.has(k.id) || showDebug) {
-      drawSparkle(ctx, k.x, k.y, now, '#ff80ab', '#e91e63');
-    }
-  });
-
-  let pColor = '#3870c8', isBride = false;
-  if (state.role === 'groom') pColor = '#212121';
-  if (state.role === 'bride') { pColor = '#ffffff'; isBride = true; }
-
-  const entities = [
-    ...npcs.map(n => ({ y: n.y, draw: () => drawHero(ctx, n.x, n.y, n.dir, 0, n.color, false, n.angryTimer) })),
-    { y: player.y, draw: () => drawHero(ctx, player.x, player.y, player.dir, player.moving ? player.stepPhase : 0, pColor, isBride, 0) }
-  ];
-  entities.sort((a, b) => a.y - b.y).forEach(e => e.draw());
-
-  // 投てき物描画
-  projectiles.forEach(p => {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.angle);
-    if (p.type === 'ball') {
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 0.7; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(3, 0); ctx.stroke();
-    } else {
-      ctx.fillStyle = '#a5f3fc';
-      ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.lineTo(3, 2.5); ctx.lineTo(-3, 2.5); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 0.7; ctx.stroke();
-      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-0.8, -4.5, 1.6, 1.5);
-    }
-    ctx.restore();
-  });
-
-  // 飛沫エフェクト描画
-  bursts.forEach(b => {
-    const r = (b.t / b.maxT) * 7;
-    ctx.save();
-    ctx.globalAlpha = 1 - (b.t / b.maxT);
-    ctx.strokeStyle = b.color;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  });
-
-  if (showDebug) {
-    ctx.font = '5px DotGothic16, monospace';
-    ctx.textAlign = 'center';
-
-    ctx.fillStyle = 'rgba(0, 191, 255, 0.35)';
-    ctx.fillRect(stairs2F.x - 4, stairs2F.yMin, 8, stairs2F.yMax - stairs2F.yMin);
-    ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 0.8;
-    ctx.strokeRect(stairs2F.x - 4, stairs2F.yMin, 8, stairs2F.yMax - stairs2F.yMin);
-    ctx.fillStyle = '#00e5ff';
-    ctx.fillText('2F階段', stairs2F.x, stairs2F.yMin - 2);
-
-    inspectSpots.forEach(s => {
-      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 0.7;
-      ctx.strokeRect(s.x - 4, s.y - 4, 8, 8);
-      ctx.fillStyle = '#ffe066';
-      ctx.fillText(s.id, s.x, s.y - 6);
-    });
-
-    secretItems.forEach(k => {
-      ctx.strokeStyle = '#ff80ab'; ctx.lineWidth = 0.7;
-      ctx.strokeRect(k.x - 4, k.y - 4, 8, 8);
-      ctx.fillStyle = '#ff80ab';
-      ctx.fillText(k.id, k.x, k.y - 6);
-    });
-  }
-
-  ctx.restore();
-}
-
-checkAreaChange();
-updateQuestBar();
-requestAnimationFrame(loop);
-</script>
-</body>
-</html>
+      hitNpc.
