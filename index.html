@@ -48,7 +48,8 @@
   .pill-btn.active { background: #b83232; border-color: #ff9999; }
   .pill-btn.gold { background: #b8860b; border-color: #ffe066; color: #fff; }
   .pill-btn.pink { background: #be185d; border-color: #f9a8d4; color: #fff; }
-  .pill-btn.dbg { background: #3b2d54; border-color: #a78bfa; }
+  .pill-btn.dbg { background: #3b2d54; border-color: #a78bfa; display: none; }
+  body.debug-mode .pill-btn.dbg { display: inline-block; }
 
   #quest-bar {
     background: #252c40; border: 2px solid #5068a0; border-radius: 6px;
@@ -128,29 +129,78 @@
     font-size: 13px; padding: 3px 6px; width: 72px; text-align: center;
   }
 
-  #ov-iframe { padding: 0; background: #1d2230; }
+  #ov-iframe { padding: 0; background: #000; }
   #minigame-frame { width: 100%; height: 100%; border: none; display: block; }
 
+  /* 凝ったタイトル画面 */
   #ov-title {
-    background: linear-gradient(180deg, rgba(16, 22, 38, 0.9) 0%, rgba(28, 38, 62, 0.95) 100%);
+    background: radial-gradient(circle at 50% 25%, #2e4070 0%, #161e33 55%, #0c101d 100%);
     z-index: 40;
+    overflow: hidden;
+  }
+  #ov-title.glitch-mode {
+    background: radial-gradient(circle at 50% 35%, #4a0808 0%, #160303 60%, #050101 100%);
+  }
+  .title-icon {
+    width: 64px; height: 64px; border-radius: 14px;
+    border: 3px solid #ffe066; margin-bottom: 8px;
+    box-shadow: 0 0 18px rgba(255,224,102,0.5);
+    image-rendering: pixelated;
+  }
+  #ov-title.glitch-mode .title-icon {
+    border-color: #ef4444;
+    filter: invert(1) contrast(1.4);
+    animation: titleGlitch 0.28s infinite;
   }
   .game-logo {
-    font-size: 24px; color: #ffe066; letter-spacing: 2px; line-height: 1.3;
-    text-shadow: 3px 3px 0 #8c5a00, 0 0 16px rgba(255,224,102,0.5);
-    margin-bottom: 6px;
+    font-size: 24px; color: #ffe066; letter-spacing: 2px; line-height: 1.25;
+    text-shadow: 3px 3px 0 #8c5a00, 0 0 16px rgba(255,224,102,0.55);
+    margin-bottom: 4px; cursor: pointer;
   }
-  .game-sub { font-size: 12px; color: #93c5fd; margin-bottom: 18px; letter-spacing: 1px; }
+  #ov-title.glitch-mode .game-logo {
+    color: #ef4444;
+    text-shadow: 3px 0 0 #00e5ff, -3px 0 0 #7f1d1d;
+    animation: titleGlitch 0.22s infinite;
+  }
+  @keyframes titleGlitch {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-2px, 1px); }
+    50% { transform: translate(2px, -1px); }
+    75% { transform: translate(-1px, -2px); }
+    100% { transform: translate(0, 0); }
+  }
+  .game-sub { font-size: 11px; color: #93c5fd; margin-bottom: 12px; letter-spacing: 1px; }
+  #ov-title.glitch-mode .game-sub { color: #fca5a5; }
+  .title-btns {
+    display: flex; flex-direction: column; gap: 7px; width: 82%; max-width: 240px;
+  }
   .start-btn {
     background: #d94c4c; color: #fff;
     border: 3px solid #ffe066; border-radius: 10px;
     font-family: 'DotGothic16', monospace;
-    font-size: 16px; padding: 8px 28px; cursor: pointer;
-    box-shadow: 0 4px 0 #7f1d1d;
-    animation: pulse 1.4s infinite alternate;
+    font-size: 14px; padding: 7px 14px; cursor: pointer;
+    box-shadow: 0 3px 0 #7f1d1d;
   }
-  .start-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #7f1d1d; }
-  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+  .start-btn.secondary {
+    background: #2b3c60; border-color: #93c5fd; box-shadow: 0 3px 0 #1e293b;
+  }
+  .start-btn.groom {
+    background: #1e293b; border-color: #38bdf8; box-shadow: 0 3px 0 #0f172a;
+  }
+  .start-btn.bride {
+    background: #9d174d; border-color: #f9a8d4; box-shadow: 0 3px 0 #500724;
+  }
+  .start-btn.secret-glitch {
+    background: #7f1d1d; border-color: #ef4444; color: #fde047;
+    box-shadow: 0 0 18px rgba(239,68,68,0.85);
+    animation: pulse 0.9s infinite alternate;
+  }
+  .start-btn:active { transform: translateY(2px); box-shadow: none; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+  .debug-badge {
+    margin-top: 6px; font-size: 10px; color: #c4b5fd; display: none;
+  }
+  body.debug-mode .debug-badge { display: block; }
 
   #controls { display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; }
   .dpad {
@@ -183,6 +233,7 @@
   <div id="top-bar">
     <span id="coord">1F X:288 Y:250</span>
     <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+      <button id="btn-title" class="pill-btn" onclick="goTitle()">🏠 タイトル</button>
       <button id="btn-bag" class="pill-btn gold" style="display:none;" onclick="openBag()">カバン</button>
       <button id="btn-mode" class="pill-btn" style="display:none;" onclick="cycleMode()">役:ゲスト</button>
       <button class="pill-btn dbg" onclick="debugGiveDoor()">ドア入手</button>
@@ -190,11 +241,11 @@
       <button class="pill-btn dbg" onclick="openMinigame('puzzle.html')">パズルテスト</button>
       <button class="pill-btn dbg" onclick="openMinigame('thief.html')">泥棒テスト</button>
       <button class="pill-btn dbg" onclick="openMinigame('credits.html')">ロールテスト</button>
+      <button class="pill-btn dbg" id="btn-debug" onclick="toggleDebug()">判定:OFF</button>
       <button class="pill-btn" onclick="changeZoom(-0.2)">－</button>
       <span id="zoom-lbl">2.4x</span>
       <button class="pill-btn" onclick="changeZoom(0.2)">＋</button>
       <button id="btn-sound" class="pill-btn" onclick="toggleSound()">おと:OFF</button>
-      <button id="btn-debug" class="pill-btn" onclick="toggleDebug()">判定:OFF</button>
     </div>
   </div>
 
@@ -251,17 +302,23 @@
       </div>
     </div>
 
-    <!-- ミニゲーム・ガチャ・釣り・秘宝・スタッフロール -->
+    <!-- ミニゲーム・ガチャ・釣り・秘宝・スタッフロール・シークレット予告 -->
     <div id="ov-iframe" class="overlay">
       <iframe id="minigame-frame" src="about:blank" title="ミニゲーム"></iframe>
     </div>
 
-    <!-- スタート画面 -->
+    <!-- タイトル画面 -->
     <div id="ov-title" class="overlay open">
-      <div class="game-logo">KIYOMIZU<br>WEDDING RPG</div>
-      <div class="game-sub">2027.03.21 SPECIAL EDITION</div>
-      <button class="start-btn" onclick="startGame()">はじめる</button>
-      <p style="margin-top:14px; font-size:11px; color:#94a3b8;">© YOSHIKAZU KURODA</p>
+      <img src="icon.png" alt="icon" class="title-icon" onerror="this.style.display='none'">
+      <div class="game-logo" id="title-logo" onclick="tapTitleLogo()">KIYOMIZU<br>WEDDING RPG</div>
+      <div class="game-sub" id="title-sub">2027.03.21 SPECIAL EDITION</div>
+
+      <div class="title-btns" id="title-btns">
+        <button class="start-btn" onclick="startFresh()">はじめる</button>
+      </div>
+
+      <div class="debug-badge">🛠 DEBUG MODE ACTIVE</div>
+      <p style="margin-top:10px; font-size:10px; color:#94a3b8;">© YOSHIKAZU KURODA</p>
     </div>
   </div>
 
@@ -279,7 +336,7 @@
 </div>
 
 <script>
-/* ====== ズーム＆キャンバス（スマホ引き延ばし防止） ====== */
+/* ====== ズーム＆キャンバス ====== */
 let camZoom = 2.4;
 const CHAR_SCALE = 0.45;
 const BASE_W = 240;
@@ -331,16 +388,115 @@ function fanfare() {
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 0.05), i * 110));
 }
 
-function startGame() {
+/* ====== 隠しデバッグコマンド（ロゴ5回タップ / Dキー5回） ====== */
+let debugTapCount = 0;
+let debugMode = false;
+function enableDebugMode() {
+  if (debugMode) return;
+  debugMode = true;
+  document.body.classList.add('debug-mode');
+  fanfare();
+  alert('🛠 デバッグモードが かいほうされました！');
+}
+function tapTitleLogo() {
+  debugTapCount++;
+  if (debugTapCount >= 5) enableDebugMode();
+}
+
+/* ====== タイトル画面の管理 ====== */
+function renderTitleButtons() {
+  const ov = document.getElementById('ov-title');
+  const logo = document.getElementById('title-logo');
+  const sub = document.getElementById('title-sub');
+  const btns = document.getElementById('title-btns');
+  let html = '';
+
+  if (state.treasureOpened) {
+    ov.classList.add('glitch-mode');
+    logo.innerHTML = 'K1Y0M1ZU<br>ERR0R_R9G';
+    sub.textContent = 'SYSTEM CORRUPTED / SECRET DETECTED';
+    html += `<button class="start-btn secret-glitch" onclick="openSecretTrailer()">▶ [ ??? ]</button>`;
+    html += `<button class="start-btn secondary" onclick="continueFreeExplore()">つづきから（じゆうたんさく）</button>`;
+    html += `<button class="start-btn secondary" onclick="startFresh()">はじめから</button>`;
+  } else {
+    ov.classList.remove('glitch-mode');
+    logo.innerHTML = 'KIYOMIZU<br>WEDDING RPG';
+    sub.textContent = '2027.03.21 SPECIAL EDITION';
+
+    if (state.gameCleared) {
+      html += `<button class="start-btn" onclick="continueFreeExplore()">じゆうに たんさく</button>`;
+      html += `<button class="start-btn secondary" onclick="startFresh()">はじめから</button>`;
+    } else {
+      html += `<button class="start-btn" onclick="startFresh()">はじめる</button>`;
+    }
+
+    if (state.secretUnlocked) {
+      html += `<button class="start-btn groom" onclick="startAsRole('groom')">🏐 新郎モードで はじめる</button>`;
+      html += `<button class="start-btn bride" onclick="startAsRole('bride')">🧪 新婦モードで はじめる</button>`;
+    }
+  }
+  btns.innerHTML = html;
+}
+
+function goTitle() {
+  clearDirs();
+  closeBag();
+  closeDoorOverlay();
+  closeMinigame();
+  renderTitleButtons();
+  document.getElementById('ov-title').classList.add('open');
+  beep(660, 0.05, 0.04);
+}
+
+function startFresh() {
+  state.floor = 1;
+  state.phase = 0;
+  state.role = 'guest';
+  state.inspected.clear();
+  state.brotherTalks = 0;
+  player.x = 288; player.y = 250; player.dir = 'up';
   document.getElementById('ov-title').classList.remove('open');
   resizeCanvas();
+  updateQuestBar();
+  checkAreaChange();
   beep(880, 0.08, 0.05);
+}
+
+function continueFreeExplore() {
+  state.phase = Math.max(4, state.phase);
+  startCoinSpawner();
+  document.getElementById('ov-title').classList.remove('open');
+  resizeCanvas();
+  updateQuestBar();
+  checkAreaChange();
+  beep(880, 0.08, 0.05);
+}
+
+function startAsRole(role) {
+  state.role = role;
+  state.phase = Math.max(4, state.phase);
+  state.bagUnlocked = true;
+  startCoinSpawner();
+  const seat = role === 'groom' ? GROOM_SEAT : BRIDE_SEAT;
+  document.getElementById('ov-title').classList.remove('open');
+  resizeCanvas();
+  switchFloor(1, seat.x, seat.y, 'down', () => {
+    const label = role === 'groom' ? 'しんろうモード' : 'しんぷモード';
+    const item = role === 'groom' ? 'バレーボール' : 'フラスコ';
+    showMsg(`${label} スタート！\nBボタン(X)で ${item}を なげられるぞ！`);
+  });
+}
+
+function openSecretTrailer() {
+  document.getElementById('ov-title').classList.remove('open');
+  openMinigame('secret_trailer.html');
 }
 
 /* ====== ストーリー＆カバンステート ====== */
 const state = {
   floor: 1,
   phase: 0,
+  gameCleared: false,
   inspected: new Set(),
   keywords: new Set(),
   secretUnlocked: false,
@@ -421,7 +577,7 @@ function updateQuestBar() {
   const qt = document.getElementById('quest-text');
   if (state.phase === 0) qt.textContent = 'もくひょう：うけつけに はなしかけよう';
   else if (state.phase === 1) qt.textContent = `もくひょう：みぎのへやで しらべよう (${state.inspected.size}/3)`;
-  else if (state.phase === 2) qt.textContent = 'もくひょう：ごしゅぎ どろぼうを おえ！';
+  else if (state.phase === 2) qt.textContent = 'もくひょう：ごしゅうぎ どろぼうを おえ！';
   else if (state.phase === 3) qt.textContent = state.floor === 1 ? 'もくひょう：かいだんで 2F(きょしき)へ！' : 'もくひょう：2F チャペルの さいだんへ！';
   else qt.textContent = 'じゆうたんさく！ コインや つりを たのしもう';
 
@@ -432,6 +588,7 @@ function updateQuestBar() {
   if (state.secretUnlocked) {
     btnMode.style.display = 'inline-block';
     btnMode.classList.add('gold');
+    btnMode.textContent = { guest:'役:ゲスト', groom:'役:しんろう', bride:'役:しんぷ' }[state.role];
   }
 
   const btnB = document.getElementById('btn-b');
@@ -444,8 +601,6 @@ function cycleMode() {
   if (!state.secretUnlocked) return;
   const order = ['guest', 'groom', 'bride'];
   state.role = order[(order.indexOf(state.role) + 1) % order.length];
-  const label = { guest:'役:ゲスト', groom:'役:しんろう', bride:'役:しんぷ' }[state.role];
-  document.getElementById('btn-mode').textContent = label;
   updateQuestBar();
   beep(1046, 0.06, 0.04);
 
@@ -487,15 +642,15 @@ window.addEventListener('message', (e) => {
     state.phase = 1;
     state.bagUnlocked = true;
     state.coins += 3;
-    addItem('ごしゅぎぶくろ(わたした)');
+    addItem('ごしゅうぎぶくろ(わたした)');
     updateQuestBar();
-    showMsg('「しゅぎぶくろ」を とりだした！\n【カバン機能が かいほうされた！】\n\nうけつけ「おれいに ガチャコイン 3まい どうぞ！\n(x:312 y:189 の ガチャで つかえますよ)」');
+    showMsg('「しゅうぎぶくろ」を とりだした！\n【カバン機能が かいほうされた！】\n\nうけつけ「おれいに ガチャコイン 3まい どうぞ！\n(x:312 y:189 の ガチャで つかえますよ)」');
   } else if (data.type === 'thief_clear') {
     closeMinigame();
     fanfare();
     state.phase = 3;
     updateQuestBar();
-    showMsg('やった！ ごしゅぎ どろぼうを つかまえた！\n\nスタッフ「そろそろ きょしきが\nはじまるぞー！！\nかいだん(x:229, y:125~143)から 2Fへ どうぞ！」');
+    showMsg('やった！ ごしゅうぎ どろぼうを つかまえた！\n\nスタッフ「そろそろ きょしきが\nはじまるぞー！！\nかいだん(x:229, y:125~143)から 2Fへ どうぞ！」');
   } else if (data.type === 'gacha_result') {
     state.coins = Math.max(0, data.coinsLeft);
     if (data.prize && data.prize.name) addItem(data.prize.name);
@@ -511,11 +666,19 @@ window.addEventListener('message', (e) => {
     state.treasureOpened = true;
     addItem('黒田家の秘宝');
     updateQuestBar();
-  } else if (data.type === 'credits_end') {
     closeMinigame();
-    switchFloor(1, 240, 135, 'right', () => {
-      showMsg('クリア おめでとう！\n1Fひだりの「ひろうえんかいじょう」にも はいれるぞ！\n1ぷんごとに きらきら(コイン)が でるぞ！');
+    showMsg('……！？\nタイトルがめんに 何か いへんが\nおきた ようだ……！', () => {
+      goTitle();
     });
+  } else if (data.type === 'credits_end') {
+    state.gameCleared = true;
+    state.phase = 4;
+    startCoinSpawner();
+    closeMinigame();
+    goTitle();
+  } else if (data.type === 'close_secret_trailer') {
+    closeMinigame();
+    goTitle();
   } else if (data.type === 'close_minigame') {
     closeMinigame();
   }
@@ -605,7 +768,7 @@ function canMoveTo(cx, cy) {
   );
 }
 
-/* ====== ランダムコイン（1分ごと） ====== */
+/* ====== ランダムコイン ====== */
 const COIN_SPOTS = [
   { floor:1, x:290, y:160 }, { floor:1, x:380, y:160 }, { floor:1, x:420, y:240 },
   { floor:1, x:180, y:260 }, { floor:1, x:120, y:190 }, { floor:1, x:260, y:270 },
@@ -697,7 +860,7 @@ const POND_AREA = { xMin: 351, xMax: 393, yMin: 276, yMax: 293 };
 const STAIRS_1F_TO_2F = { x: 229, yMin: 125, yMax: 143, yCenter: 134 };
 const STAIRS_2F_TO_1F = { x: 243, yMin: 150, yMax: 169, yCenter: 159 };
 const CHAPEL_ALTAR = { x: 64, y: 226 };
-const TREASURE_POS = { x: 68, y: 88 }; // 2F 親族席の「黒田家の秘宝」
+const TREASURE_POS = { x: 68, y: 88 };
 
 const npcsByFloor = {
   1: [
@@ -820,6 +983,11 @@ const keyMap = {
   ArrowRight:'right', arrowright:'right', KeyD:'right', d:'right'
 };
 window.addEventListener('keydown', e => {
+  // タイトル画面で D キーを5回押してもデバッグ解放
+  if (document.getElementById('ov-title').classList.contains('open')) {
+    if (e.key.toLowerCase() === 'd') tapTitleLogo();
+    return;
+  }
   if (document.querySelector('.overlay.open') || msgOpen) { clearDirs(); return; }
   const dir = keyMap[e.code] || keyMap[e.key];
   if (dir) { e.preventDefault(); if (!e.repeat) pressDir(dir); }
@@ -870,7 +1038,7 @@ function interact() {
       state.keywords.add(kw.id); fanfare(); updateQuestBar();
       if (state.keywords.size >= 3 && !state.secretUnlocked) {
         state.secretUnlocked = true; updateQuestBar();
-        showMsg(`かくしキーワード ${kw.word} を はっけん！\n\n【シークレットモード かいほう！】\nうえの「役」ボタンから\nしんろう・しんぷで あそべるぞ！`);
+        showMsg(`かくしキーワード ${kw.word} を はっけん！\n\n【新郎・新婦モード かいほう！】\nタイトルがめん からも\nしんろう・しんぷで あそべるぞ！`);
       } else {
         showMsg(`かくしキーワード ${kw.word} を はっけん！\n（のこり ${3 - state.keywords.size} こ）`);
       }
@@ -881,7 +1049,7 @@ function interact() {
     if (spot && (state.phase >= 1 || showDebug)) {
       beep(880, 0.05, 0.04); state.inspected.add(spot.id); updateQuestBar();
       if (state.phase === 1 && state.inspected.size >= 3) {
-        showMsg(`【${spot.label}】\n${spot.text}\n\n…！？\nキャーッ！ どろぼうが しゅぎぶくろを\nもって にげていったぞ！！`, () => {
+        showMsg(`【${spot.label}】\n${spot.text}\n\n…！？\nキャーッ！ どろぼうが しゅうぎぶくろを\nもって にげていったぞ！！`, () => {
           state.phase = 2; updateQuestBar(); openMinigame('thief.html');
         });
       } else {
@@ -894,7 +1062,6 @@ function interact() {
       beep(660, 0.06, 0.04); switchFloor(2, 243, 180, 'down'); return;
     }
   } else {
-    // 2F 親族席「黒田家の秘宝」
     if (Math.hypot(TREASURE_POS.x - fx, TREASURE_POS.y - fy) < 16 || Math.hypot(TREASURE_POS.x - player.x, TREASURE_POS.y - player.y) < 14) {
       openMinigame('treasure.html');
       return;
@@ -904,7 +1071,6 @@ function interact() {
       beep(660, 0.06, 0.04); switchFloor(1, 240, 135, 'right'); return;
     }
 
-    // 2F チャペル祭壇（新郎・新婦の感謝 → スタッフロール）
     if (Math.hypot(CHAPEL_ALTAR.x - fx, CHAPEL_ALTAR.y - fy) < 18) {
       fanfare();
       showMsg(
@@ -929,7 +1095,7 @@ function interact() {
     beep(880, 0.05, 0.04);
 
     if (npc.id === 'reception') {
-      if (state.phase === 0) showMsg('うけつけ「ようこそ！\nごしゅぎぶくろを おねがいします！」\n（カバンから しゅぎぶくろを とりだそう！）', () => openMinigame('puzzle.html'));
+      if (state.phase === 0) showMsg('うけつけ「ようこそ！\nごしゅうぎぶくろを おねがいします！」\n（カバンから しゅうぎぶくろを とりだそう！）', () => openMinigame('puzzle.html'));
       else showMsg('うけつけ「ガチャコインは\nx:312 y:189 の ガチャで つかえますよ！」');
     } else if (npc.id === 'brother') {
       state.brotherTalks += 1;
@@ -1128,6 +1294,7 @@ function render(now) {
   ctx.restore();
 }
 
+renderTitleButtons();
 checkAreaChange();
 updateQuestBar();
 requestAnimationFrame(loop);
