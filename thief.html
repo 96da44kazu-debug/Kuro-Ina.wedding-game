@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ご祝儀泥棒チェイス</title>
+<title>ごしゅうぎ泥棒チェイス</title>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -25,7 +25,17 @@
     box-shadow: 0 8px 24px rgba(0,0,0,0.45);
   }
   h1 { margin: 0 0 6px; font-size: 17px; color: #ffe066; }
-  p { margin: 0 0 10px; font-size: 12px; color: #cbd5e1; }
+  p { margin: 0 0 8px; font-size: 11px; color: #cbd5e1; line-height: 1.5; }
+
+  .hud {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px; font-size: 14px;
+  }
+  #lives {
+    color: #f87171; letter-spacing: 3px; font-size: 16px;
+    text-shadow: 1px 1px 0 #000;
+  }
+  #dist-label { font-size: 11px; color: #fde047; }
 
   #bar-wrap {
     width: 100%; height: 12px;
@@ -47,6 +57,14 @@
     image-rendering: pixelated;
     touch-action: none;
   }
+  canvas.shake {
+    animation: shake 0.25s ease;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
 
   .btns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
   .btn {
@@ -59,21 +77,30 @@
   .btn.jump { background: #d94c4c; border-color: #f49797; min-width: 140px; font-size: 16px; }
   .btn.gold { background: #b8860b; border-color: #ffe066; }
 
-  #clear-msg {
+  .msg-box {
     display: none;
     margin-top: 12px; padding: 10px;
-    background: #1e3a2f; border: 2px solid #4ade80; border-radius: 8px;
-    color: #bbf7d0; font-size: 13px;
+    border-radius: 8px; font-size: 13px; line-height: 1.5;
   }
-  #clear-msg.show { display: block; }
+  .msg-box.show { display: block; }
+  #clear-msg {
+    background: #1e3a2f; border: 2px solid #4ade80; color: #bbf7d0;
+  }
+  #gameover-msg {
+    background: #3b1c22; border: 2px solid #f87171; color: #fecaca;
+  }
 </style>
 </head>
 <body>
 
 <div class="card">
-  <h1>ごしゅぎ どろぼうを つかまえろ！</h1>
-  <p>画面タップ または [スペース / ジャンプ] で しょうがいぶつを とびこえよう！</p>
+  <h1>ごしゅうぎ どろぼうを つかまえろ！</h1>
+  <p>タップ / [スペース] で ジャンプ！<br><b>空中のブロック</b>に のって、しょうがいぶつ や あな を かわそう！</p>
 
+  <div class="hud">
+    <div>ライフ: <span id="lives">♥♥♥</span></div>
+    <div id="dist-label">のこり距離 100%</div>
+  </div>
   <div id="bar-wrap"><div id="dist-bar"></div></div>
 
   <canvas id="c" width="360" height="180"></canvas>
@@ -84,9 +111,14 @@
     <button class="btn" onclick="closeGame()">とじる</button>
   </div>
 
-  <div id="clear-msg">
-    🎉 どろぼうを つかまえた！ ごしゅぎぶくろ とりかえしたぞ！<br>
+  <div id="clear-msg" class="msg-box">
+    🎉 どろぼうを つかまえた！ ごしゅうぎぶくろ とりかえしたぞ！<br>
     <button class="btn gold" style="margin-top:8px;" onclick="sendClear()">本編へ もどる</button>
+  </div>
+
+  <div id="gameover-msg" class="msg-box">
+    <span id="gameover-reason">ライフが 0に なってしまった…</span><br>
+    <button class="btn jump" style="margin-top:8px; font-size:14px; min-width:120px;" onclick="startGame()">もういちど！</button>
   </div>
 </div>
 
@@ -94,35 +126,74 @@
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const GROUND_Y = 148;
+const MAX_LIVES = 3;
+const START_THIEF_X = 250;
 
 let active = false;
 let cleared = false;
+let gameOver = false;
+let falling = false;
 let scroll = 0;
 let hitFlash = 0;
+let lives = MAX_LIVES;
 
-let player, thief, obstacles;
-const START_THIEF_X = 250;
+let player, thief, obstacles, pits, platforms;
+
+function updateLivesUI() {
+  const full = '♥'.repeat(Math.max(0, lives));
+  const empty = '♡'.repeat(Math.max(0, MAX_LIVES - lives));
+  document.getElementById('lives').textContent = full + empty;
+}
+
+function triggerShake() {
+  canvas.classList.remove('shake');
+  void canvas.offsetWidth;
+  canvas.classList.add('shake');
+}
+
+function showGameOver(reason) {
+  active = false;
+  gameOver = true;
+  document.getElementById('gameover-reason').textContent = reason;
+  document.getElementById('gameover-msg').classList.add('show');
+}
 
 function startGame() {
   active = true;
   cleared = false;
+  gameOver = false;
+  falling = false;
   scroll = 0;
   hitFlash = 0;
-  document.getElementById('clear-msg').classList.remove('show');
+  lives = MAX_LIVES;
+  updateLivesUI();
 
-  player = { x: 40, y: GROUND_Y - 18, vy: 0, grounded: true };
+  document.getElementById('clear-msg').classList.remove('show');
+  document.getElementById('gameover-msg').classList.remove('show');
+
+  player = { x: 42, y: GROUND_Y - 18, vy: 0, grounded: true };
   thief  = { x: START_THIEF_X, y: GROUND_Y - 18 };
+
   obstacles = [
-    { x: 200, w: 18, h: 20 },
-    { x: 340, w: 18, h: 26 },
-    { x: 490, w: 20, h: 20 }
+    { x: 220, w: 18, h: 20 },
+    { x: 480, w: 18, h: 24 }
   ];
+  // 落とし穴は画面上に1つだけ＆出現間隔を長めに
+  pits = [
+    { x: 370, w: 36 }
+  ];
+  // 空中に乗れるブロック（浮き足場）
+  platforms = [
+    { x: 290, y: 102, w: 58, h: 12 },
+    { x: 540, y: 92,  w: 64, h: 12 }
+  ];
+
   requestAnimationFrame(loop);
 }
 
 function jump() {
-  if (!active || cleared || !player.grounded) return;
-  player.vy = -8.6;
+  if (!active || cleared || gameOver || falling || !player.grounded) return;
+  player.vy = -8.8;
   player.grounded = false;
 }
 
@@ -137,61 +208,176 @@ window.addEventListener('keydown', e => {
   }
 });
 
+// 既存オブジェクトから十分離して右端に配置する
+function nextSpawnX(minGap, extraRand = 70) {
+  let maxX = 360;
+  obstacles.forEach(o => { if (o.x + o.w > maxX) maxX = o.x + o.w; });
+  pits.forEach(p => { if (p.x + p.w > maxX) maxX = p.x + p.w; });
+  return maxX + minGap + Math.random() * extraRand;
+}
+
 function loop() {
   if (!active) return;
 
-  scroll += 3.4;
+  const speed = falling ? 1.2 : 3.5;
+  scroll += speed;
 
-  // プレイヤー重力
+  // 空中ブロックの移動
+  platforms.forEach(pf => {
+    pf.x -= speed;
+    if (pf.x + pf.w < -40) {
+      let maxPfX = 380;
+      platforms.forEach(other => { if (other.x + other.w > maxPfX) maxPfX = other.x + other.w; });
+      pf.x = maxPfX + 120 + Math.random() * 140;
+      pf.y = 88 + Math.floor(Math.random() * 20); // 高さ 88〜107
+      pf.w = 50 + Math.floor(Math.random() * 24);
+    }
+  });
+
+  // プレイヤー重力・空中ブロック＆地面着地判定
+  const prevBottom = player.y + 18;
   player.vy += 0.48;
   player.y += player.vy;
-  if (player.y >= GROUND_Y - 18) {
-    player.y = GROUND_Y - 18;
-    player.vy = 0;
-    player.grounded = true;
+  const newBottom = player.y + 18;
+
+  const pLeft = player.x + 3;
+  const pRight = player.x + 13;
+
+  let landedOnPlatform = false;
+  if (!falling && player.vy >= 0) {
+    for (const pf of platforms) {
+      const overlapX = pRight > pf.x && pLeft < pf.x + pf.w;
+      // ブロックの上面をまたいだら着地（すり抜け防止）
+      if (overlapX && prevBottom <= pf.y + 6 && newBottom >= pf.y) {
+        player.y = pf.y - 18;
+        player.vy = 0;
+        player.grounded = true;
+        landedOnPlatform = true;
+        break;
+      }
+    }
   }
 
-  // 少しずつ泥棒との距離が縮まる
-  thief.x -= 0.42;
+  // 落とし穴の上か判定
+  const overPit = pits.some(p => pLeft + 1 > p.x && pRight - 1 < p.x + p.w);
 
-  // 障害物の移動・当たり判定
+  if (!falling && !landedOnPlatform) {
+    if (player.y >= GROUND_Y - 18) {
+      if (overPit) {
+        // 穴に落ちた！
+        falling = true;
+        player.grounded = false;
+        triggerShake();
+      } else {
+        player.y = GROUND_Y - 18;
+        player.vy = 0;
+        player.grounded = true;
+      }
+    } else {
+      // 空中ブロックから踏み外したときは落下状態にする
+      player.grounded = false;
+    }
+  } else if (falling) {
+    if (player.y > canvas.height + 10) {
+      draw();
+      showGameOver('おとしあなに おちてしまった…！');
+      return;
+    }
+  }
+
+  if (!falling) {
+    thief.x -= 0.40;
+  }
+
+  // 障害物・落とし穴の移動と当たり判定
   let hit = false;
   obstacles.forEach(o => {
-    o.x -= 3.4;
-    if (o.x < -30) {
-      o.x = 380 + Math.random() * 140;
-      o.h = 18 + Math.floor(Math.random() * 12);
+    o.x -= speed;
+    if (o.x < -40) {
+      o.x = nextSpawnX(100, 70);
+      o.h = 18 + Math.floor(Math.random() * 10);
     }
     if (
-      player.x + 14 > o.x &&
-      player.x + 2 < o.x + o.w &&
+      !falling &&
+      player.x + 13 > o.x &&
+      player.x + 3 < o.x + o.w &&
       player.y + 18 > GROUND_Y - o.h
     ) {
       hit = true;
     }
   });
 
+  pits.forEach(p => {
+    p.x -= speed;
+    if (p.x + p.w < -20) {
+      // 次の落とし穴はしっかり間隔をあける
+      p.x = nextSpawnX(220, 140);
+      p.w = 34 + Math.floor(Math.random() * 12);
+    }
+  });
+
+  // ダメージ処理
   if (hit && hitFlash <= 0) {
-    hitFlash = 18;
-    thief.x = Math.min(290, thief.x + 24); // ぶつかると少し逃げられる
+    lives -= 1;
+    updateLivesUI();
+    hitFlash = 45;
+    triggerShake();
+    thief.x = Math.min(290, thief.x + 18);
+
+    if (lives <= 0) {
+      draw();
+      showGameOver('3かい ぶつかって しまった…！');
+      return;
+    }
   }
   if (hitFlash > 0) hitFlash--;
 
   // ゲージ更新
   const progress = Math.max(0, Math.min(100, ((START_THIEF_X - thief.x) / (START_THIEF_X - (player.x + 16))) * 100));
   document.getElementById('dist-bar').style.width = `${progress}%`;
+  document.getElementById('dist-label').textContent = `のこり距離 ${Math.round(100 - progress)}%`;
 
-  // 描画：空・雲
-  ctx.fillStyle = '#87ceeb';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  for (let i = 0; i < 4; i++) {
-    const cx = ((i * 120) - (scroll * 0.3 % 120)) + 20;
-    ctx.fillRect(cx, 26 + (i % 2) * 14, 34, 10);
-    ctx.fillRect(cx + 8, 20 + (i % 2) * 14, 18, 6);
+  draw();
+
+  // 確保判定（重なったらクリア）
+  if (!falling && player.x + 16 >= thief.x) {
+    active = false;
+    cleared = true;
+    document.getElementById('dist-bar').style.width = '100%';
+    document.getElementById('dist-label').textContent = '確保!!';
+    document.getElementById('clear-msg').classList.add('show');
+    return;
   }
 
-  // 地面（京都・東山庭っぽい芝生と石畳）
+  requestAnimationFrame(loop);
+}
+
+function draw() {
+  // 空
+  ctx.fillStyle = '#87ceeb';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 遠くの山（東山風）
+  ctx.fillStyle = '#6da58e';
+  for (let i = 0; i < 5; i++) {
+    const mx = (i * 110) - ((scroll * 0.15) % 110) - 20;
+    ctx.beginPath();
+    ctx.moveTo(mx, GROUND_Y);
+    ctx.lineTo(mx + 55, GROUND_Y - 38);
+    ctx.lineTo(mx + 110, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 雲
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (let i = 0; i < 4; i++) {
+    const cx = ((i * 120) - ((scroll * 0.3) % 120)) + 20;
+    ctx.fillRect(cx, 24 + (i % 2) * 14, 34, 10);
+    ctx.fillRect(cx + 8, 18 + (i % 2) * 14, 18, 6);
+  }
+
+  // 地面（芝生）
   ctx.fillStyle = '#558b2f';
   ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
   ctx.fillStyle = '#33691e';
@@ -199,45 +385,66 @@ function loop() {
     ctx.fillRect(((i * 36) - (scroll % 36)), GROUND_Y, 18, 6);
   }
 
+  // 空中ブロック（レンガ風）
+  platforms.forEach(pf => {
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(pf.x, pf.y, pf.w, pf.h);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(pf.x, pf.y, pf.w, 3);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(pf.x, pf.y + pf.h - 2, pf.w, 2);
+    // ブロックの区切り線
+    for (let bx = pf.x + 14; bx < pf.x + pf.w - 4; bx += 14) {
+      ctx.fillRect(bx, pf.y + 3, 2, pf.h - 5);
+    }
+  });
+
+  // 落とし穴
+  pits.forEach(p => {
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(p.x, GROUND_Y, p.w, canvas.height - GROUND_Y);
+    ctx.fillStyle = '#4e342e';
+    ctx.fillRect(p.x - 2, GROUND_Y, 3, canvas.height - GROUND_Y);
+    ctx.fillRect(p.x + p.w - 1, GROUND_Y, 3, canvas.height - GROUND_Y);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(p.x + p.w / 2 - 2, GROUND_Y + 6, 4, 8);
+    ctx.fillRect(p.x + p.w / 2 - 2, GROUND_Y + 17, 4, 3);
+  });
+
   // 障害物（イス・プランター風）
   obstacles.forEach(o => {
     ctx.fillStyle = '#795548';
     ctx.fillRect(o.x, GROUND_Y - o.h, o.w, o.h);
     ctx.fillStyle = '#4e342e';
     ctx.fillRect(o.x, GROUND_Y - o.h, o.w, 4);
+    ctx.fillStyle = '#a1887f';
+    ctx.fillRect(o.x + 2, GROUND_Y - o.h + 6, o.w - 4, 3);
   });
 
   // プレイヤー
-  if (hitFlash % 4 < 2) {
+  const leg = player.grounded ? Math.sin(scroll * 0.4) * 3 : 2;
+  if (hitFlash % 6 < 3) {
     ctx.fillStyle = '#3870c8';
-    ctx.fillRect(player.x, player.y, 16, 18);
+    ctx.fillRect(player.x, player.y, 16, 15);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(player.x + 2 + leg, player.y + 15, 5, 3);
+    ctx.fillRect(player.x + 9 - leg, player.y + 15, 5, 3);
     ctx.fillStyle = '#ffd0a8';
     ctx.fillRect(player.x + 2, player.y - 6, 12, 8);
     ctx.fillStyle = '#202028';
     ctx.fillRect(player.x + 10, player.y - 4, 2, 2);
   }
 
-  // 泥棒（ご祝儀袋を抱えている）
+  // 泥棒（ごしゅうぎ袋を抱えている）
   const bob = Math.sin(scroll * 0.25) * 2;
   ctx.fillStyle = '#222';
   ctx.fillRect(thief.x, thief.y + bob, 16, 18);
   ctx.fillStyle = '#e84848';
   ctx.fillRect(thief.x + 2, thief.y + 4 + bob, 12, 4);
   ctx.fillStyle = '#fff';
-  ctx.fillRect(thief.x - 5, thief.y + 6 + bob, 6, 8); // 祝儀袋
+  ctx.fillRect(thief.x - 5, thief.y + 6 + bob, 6, 8);
   ctx.fillStyle = '#e84848';
   ctx.fillRect(thief.x - 3, thief.y + 9 + bob, 2, 2);
-
-  // 確保判定（重なったらクリア）
-  if (player.x + 16 >= thief.x) {
-    active = false;
-    cleared = true;
-    document.getElementById('dist-bar').style.width = '100%';
-    document.getElementById('clear-msg').classList.add('show');
-    return;
-  }
-
-  requestAnimationFrame(loop);
 }
 
 function sendClear() {
