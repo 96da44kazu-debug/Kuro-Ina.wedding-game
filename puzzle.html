@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ごしゅうぎパズル</title>
+<title>箱入りごしゅうぎパズル</title>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
@@ -15,65 +15,128 @@
     overflow: hidden;
   }
   .panel {
-    width: 94%; max-width: 390px;
+    width: 94%; max-width: 360px;
     background: #252c40; border: 3px solid #ffe066; border-radius: 12px;
     padding: 12px; text-align: center;
     box-shadow: 0 8px 24px rgba(0,0,0,0.6);
   }
   h1 { margin: 0 0 4px; font-size: 16px; color: #ffe066; }
-  .sub { font-size: 11px; color: #cbd5e1; margin-bottom: 10px; line-height: 1.4; }
-  .bag-frame {
+  .sub { font-size: 11px; color: #cbd5e1; margin-bottom: 8px; line-height: 1.4; }
+  .meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: #94a3b8; margin: 0 8px 8px;
+  }
+
+  /* 4x5 の木枠・カバン風ボード */
+  .board-outer {
     position: relative;
-    margin: 0 auto 10px;
-    width: 308px; height: 256px;
-    background: #452716;
-    border: 6px solid #7c4a2d;
+    display: inline-block;
+    padding: 10px 10px 14px;
+    background: #7c4d25;
+    border: 4px solid #4e2f15;
     border-radius: 12px;
-    padding: 4px;
-    box-shadow: inset 0 4px 12px rgba(0,0,0,0.55);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.2), 0 6px 16px rgba(0,0,0,0.5);
+    margin-bottom: 18px;
   }
-  .exit-arrow {
-    position: absolute; right: -10px; top: 108px;
-    width: 24px; height: 42px;
-    background: #dc2626; border: 2px solid #ffe066; border-radius: 6px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 14px; color: #fff; z-index: 5;
-    animation: pulse 0.9s infinite alternate;
-  }
-  @keyframes pulse { from { transform: translateX(0); } to { transform: translateX(3px); } }
   #board {
-    position: relative; width: 288px; height: 240px;
-    background: #2e1a10; border-radius: 6px;
+    position: relative;
+    width: 240px; height: 300px; /* 4 * 60, 5 * 60 */
+    background: #efe5cf;
+    border: 2px solid #5c3a1e;
     background-image:
-      linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
-    background-size: 48px 48px;
+      linear-gradient(to right, rgba(92,58,30,0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(92,58,30,0.14) 1px, transparent 1px);
+    background-size: 60px 60px;
   }
+  /* ゴール枠（点線） */
+  .goal-zone {
+    position: absolute;
+    left: 60px; top: 180px;
+    width: 120px; height: 120px;
+    border: 3px dashed #b97724;
+    border-radius: 8px;
+    pointer-events: none;
+    box-sizing: border-box;
+    background: rgba(255, 224, 102, 0.14);
+  }
+  /* 下の出口 */
+  .exit-bar {
+    position: absolute;
+    bottom: -2px; left: 70px;
+    width: 120px; height: 16px;
+    background: #efe5cf;
+    border-left: 3px solid #5c3a1e;
+    border-right: 3px solid #5c3a1e;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .exit-label {
+    position: absolute;
+    bottom: -20px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #7dd3fc; letter-spacing: 2px;
+    white-space: nowrap;
+  }
+
+  /* 駒（グッズ） */
   .piece {
     position: absolute;
-    background: rgba(255, 255, 255, 0.08);
-    border: 2px solid rgba(255, 255, 255, 0.25);
+    background: #e3c89e;
+    border: 3px solid #8a6236;
     border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
     cursor: grab;
-    transition: left 0.1s ease, top 0.1s ease;
-    overflow: hidden;
+    transition: left 0.12s ease, top 0.12s ease;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 2px 4px rgba(0,0,0,0.28);
+  }
+  .piece.selected {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px #93c5fd, 0 4px 10px rgba(0,0,0,0.35);
+    z-index: 10;
   }
   .piece.target {
-    background: rgba(255, 224, 102, 0.16);
-    border-color: #ffe066;
-    box-shadow: 0 0 10px rgba(255, 224, 102, 0.35);
+    background: #fdf6e3;
+    border: 3px solid #c0392b;
+    box-shadow: 0 0 10px rgba(255, 224, 102, 0.7);
+  }
+  .piece.target.selected {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 2px #ffe066, 0 0 14px rgba(255,224,102,0.9);
   }
   .piece img {
-    width: 92%; height: 92%; object-fit: contain;
+    width: 78%; height: 68%; object-fit: contain;
     image-rendering: pixelated;
     pointer-events: none;
   }
   .piece-label {
-    position: absolute; bottom: 2px; left: 0; right: 0;
-    font-size: 9px; color: #fff; text-shadow: 1px 1px 0 #000;
-    pointer-events: none;
+    font-size: 9px; color: #3b2614; font-weight: bold;
+    line-height: 1; margin-top: 2px; pointer-events: none;
   }
+  .piece.target .piece-label { color: #b91c1c; font-size: 11px; }
+
+  /* 方向矢印ボタン */
+  .arrow-hint {
+    position: absolute;
+    width: 22px; height: 22px;
+    background: #2563eb; color: #fff;
+    border: 2px solid #fff; border-radius: 50%;
+    font-size: 10px; line-height: 18px; text-align: center;
+    cursor: pointer; z-index: 20;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  }
+  .arrow-up    { top: -13px; left: 50%; transform: translateX(-50%); }
+  .arrow-down  { bottom: -13px; left: 50%; transform: translateX(-50%); }
+  .arrow-left  { left: -13px; top: 50%; transform: translateY(-50%); }
+  .arrow-right { right: -13px; top: 50%; transform: translateY(-50%); }
+
+  /* クリアオーバーレイ */
+  #clear-overlay {
+    position: absolute; inset: 0;
+    background: rgba(15, 23, 42, 0.92);
+    border-radius: 8px;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 30;
+  }
+  #clear-overlay.show { display: flex; }
+
   .btn-row { display: flex; gap: 8px; justify-content: center; }
   button {
     font-family: 'DotGothic16', monospace; font-size: 13px;
@@ -81,28 +144,31 @@
   }
   #btn-reset { background: #475569; border-color: #94a3b8; color: #fff; }
   #btn-close { background: #334155; border-color: #94a3b8; color: #fff; }
-  #clear-overlay {
-    position: absolute; inset: 0;
-    background: rgba(15, 23, 42, 0.9);
-    border-radius: 8px;
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    z-index: 20;
-  }
-  #clear-overlay.show { display: flex; }
+  #btn-pass  { background: #b8860b; border-color: #ffe066; color: #fff; margin-top: 10px; }
 </style>
 </head>
 <body>
 <div class="panel">
-  <h1>カバンの中を せいりしよう！</h1>
-  <div class="sub">グッズを うごかして<br><b>ごしゅうぎぶくろ</b>を みぎの 出口へ だそう！</div>
-  <div class="bag-frame">
-    <div class="exit-arrow">▶</div>
-    <div id="board"></div>
+  <h1>箱入り ごしゅうぎ！</h1>
+  <div class="sub">グッズを うごかして、<b>ごしゅうぎぶくろ</b>を<br>下の「出口」へ だそう！</div>
+  <div class="meta">
+    <span id="moves">てすう: 0</span>
+    <span id="status">タップ or ドラッグで いどう</span>
+  </div>
+
+  <div class="board-outer">
+    <div id="board">
+      <div class="goal-zone"></div>
+    </div>
+    <div class="exit-bar"></div>
+    <div class="exit-label">出口</div>
     <div id="clear-overlay">
       <img src="puzzle_shugi.png" alt="ごしゅうぎぶくろ" style="width:96px; height:96px; image-rendering:pixelated; filter:drop-shadow(0 0 12px #ffe066);">
       <div style="font-size:15px; color:#ffe066; margin-top:8px;">ごしゅうぎぶくろを とりだした！</div>
+      <button id="btn-pass" onclick="sendClear()">うけつけへ わたす</button>
     </div>
   </div>
+
   <div class="btn-row">
     <button id="btn-reset" onclick="resetPuzzle()">やりなおす</button>
     <button id="btn-close" onclick="closePuzzle()">とじる</button>
@@ -110,51 +176,40 @@
 </div>
 
 <script>
-const COLS = 6, ROWS = 5, CELL = 48;
+const COLS = 4, ROWS = 5, CELL = 60;
 const boardEl = document.getElementById('board');
 const clearEl = document.getElementById('clear-overlay');
+const movesEl = document.getElementById('moves');
+const statusEl = document.getElementById('status');
 
-// 初期配置（x, y はマス座標, w, h はマスサイズ）
+// 参考画像と同じ 4x5 レイアウト（空きマスは 5マスで遊びやすい難易度）
 const INITIAL = [
-  { id: 'shugi',    label: 'ごしゅうぎ', img: 'puzzle_shugi.png',    x: 0, y: 2, w: 2, h: 1, target: true },
-  { id: 'wallet',   label: 'さいふ',     img: 'puzzle_wallet.png',   x: 2, y: 0, w: 1, h: 3 },
-  { id: 'phone',    label: 'スマホ',     img: 'puzzle_phone.png',    x: 3, y: 1, w: 1, h: 2 },
-  { id: 'hankachi', label: 'ハンカチ',   img: 'puzzle_hankachi.png', x: 4, y: 2, w: 2, h: 1 },
-  { id: 'key',      label: 'かぎ',       img: 'puzzle_key.png',      x: 2, y: 3, w: 2, h: 1 }
+  { id: 'shugi',  label: 'ごしゅうぎ', img: 'puzzle_shugi.png',    x: 1, y: 0, w: 2, h: 2, target: true },
+  { id: 'w1',     label: 'さいふ',     img: 'puzzle_wallet.png',   x: 0, y: 0, w: 1, h: 2 },
+  { id: 'p1',     label: 'スマホ',     img: 'puzzle_phone.png',    x: 3, y: 0, w: 1, h: 2 },
+  { id: 'h1',     label: 'ハンカチ',   img: 'puzzle_hankachi.png', x: 0, y: 2, w: 1, h: 1 },
+  { id: 'k1',     label: 'カギ',       img: 'puzzle_key.png',      x: 3, y: 2, w: 1, h: 1 },
+  { id: 'p2',     label: 'スマホ',     img: 'puzzle_phone.png',    x: 2, y: 3, w: 1, h: 2 },
+  { id: 'w2',     label: 'さいふ',     img: 'puzzle_wallet.png',   x: 3, y: 3, w: 1, h: 2 },
+  { id: 'h2',     label: 'ハンカチ',   img: 'puzzle_hankachi.png', x: 1, y: 4, w: 1, h: 1 }
 ];
 
 let pieces = [];
+let selectedId = 'h2';
+let moveCount = 0;
 let cleared = false;
 
 function cloneInitial() {
   return INITIAL.map(p => ({ ...p }));
 }
 
-function render() {
-  boardEl.innerHTML = '';
-  pieces.forEach(p => {
-    const el = document.createElement('div');
-    el.className = 'piece' + (p.target ? ' target' : '');
-    el.style.left   = (p.x * CELL) + 'px';
-    el.style.top    = (p.y * CELL) + 'px';
-    el.style.width  = (p.w * CELL) + 'px';
-    el.style.height = (p.h * CELL) + 'px';
-    el.innerHTML = `<img src="${p.img}" alt="${p.label}"><div class="piece-label">${p.label}</div>`;
-    attachDrag(el, p);
-    boardEl.appendChild(el);
-  });
-}
-
 function canPlace(piece, nx, ny) {
   if (nx < 0 || ny < 0 || nx + piece.w > COLS || ny + piece.h > ROWS) return false;
-  for (const other of pieces) {
-    if (other.id === piece.id) continue;
-    const overlap =
-      nx < other.x + other.w && nx + piece.w > other.x &&
-      ny < other.y + other.h && ny + piece.h > other.y;
-    if (overlap) return false;
-  }
-  return true;
+  return !pieces.some(other => {
+    if (other.id === piece.id) return false;
+    return nx < other.x + other.w && nx + piece.w > other.x &&
+           ny < other.y + other.h && ny + piece.h > other.y;
+  });
 }
 
 function tryMove(piece, dx, dy) {
@@ -164,46 +219,97 @@ function tryMove(piece, dx, dy) {
   if (canPlace(piece, nx, ny)) {
     piece.x = nx;
     piece.y = ny;
+    moveCount++;
+    movesEl.textContent = `てすう: ${moveCount}`;
     render();
-    if (piece.target && piece.x + piece.w === COLS && piece.y === 2) {
+    if (piece.target && piece.x === 1 && piece.y === 3) {
       cleared = true;
-      clearEl.classList.add('show');
-      setTimeout(() => {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'puzzle_clear' }, '*');
-        }
-      }, 1100);
+      statusEl.textContent = 'クリア！';
+      setTimeout(() => clearEl.classList.add('show'), 250);
     }
     return true;
   }
   return false;
 }
 
-function attachDrag(el, piece) {
-  let sx = 0, sy = 0, moved = false;
-  el.addEventListener('pointerdown', e => {
-    sx = e.clientX; sy = e.clientY; moved = false;
-    el.setPointerCapture(e.pointerId);
-  });
-  el.addEventListener('pointermove', e => {
-    if (!e.buttons && e.pointerType === 'mouse') return;
-    const dx = e.clientX - sx;
-    const dy = e.clientY - sy;
-    if (Math.abs(dx) >= 22 || Math.abs(dy) >= 22) {
-      if (Math.abs(dx) > Math.abs(dy)) {
-        if (tryMove(piece, dx > 0 ? 1 : -1, 0)) { sx = e.clientX; sy = e.clientY; moved = true; }
-      } else {
-        if (tryMove(piece, 0, dy > 0 ? 1 : -1)) { sx = e.clientX; sy = e.clientY; moved = true; }
-      }
+function render() {
+  boardEl.querySelectorAll('.piece').forEach(el => el.remove());
+
+  pieces.forEach(p => {
+    const el = document.createElement('div');
+    const isSel = p.id === selectedId && !cleared;
+    el.className = 'piece' + (p.target ? ' target' : '') + (isSel ? ' selected' : '');
+    el.style.left   = (p.x * CELL + 2) + 'px';
+    el.style.top    = (p.y * CELL + 2) + 'px';
+    el.style.width  = (p.w * CELL - 4) + 'px';
+    el.style.height = (p.h * CELL - 4) + 'px';
+    el.innerHTML = `<img src="${p.img}" alt="${p.label}"><div class="piece-label">${p.label}</div>`;
+
+    // 選択中の駒には動かせる方向の矢印ボタンを表示
+    if (isSel) {
+      const dirs = [
+        { dx: 0, dy: -1, cls: 'arrow-up',    ch: '▲' },
+        { dx: 0, dy:  1, cls: 'arrow-down',  ch: '▼' },
+        { dx: -1, dy: 0, cls: 'arrow-left',  ch: '◀' },
+        { dx:  1, dy: 0, cls: 'arrow-right', ch: '▶' }
+      ];
+      dirs.forEach(d => {
+        if (canPlace(p, p.x + d.dx, p.y + d.dy)) {
+          const btn = document.createElement('div');
+          btn.className = `arrow-hint ${d.cls}`;
+          btn.textContent = d.ch;
+          btn.addEventListener('pointerdown', e => {
+            e.stopPropagation();
+            tryMove(p, d.dx, d.dy);
+          });
+          el.appendChild(btn);
+        }
+      });
     }
+
+    // ドラッグ & タップ選択
+    let sx = 0, sy = 0, moved = false;
+    el.addEventListener('pointerdown', e => {
+      if (cleared) return;
+      sx = e.clientX; sy = e.clientY; moved = false;
+      selectedId = p.id;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!e.buttons && e.pointerType === 'mouse') return;
+      const dx = e.clientX - sx;
+      const dy = e.clientY - sy;
+      if (Math.abs(dx) >= 24 || Math.abs(dy) >= 24) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+          if (tryMove(p, dx > 0 ? 1 : -1, 0)) { sx = e.clientX; sy = e.clientY; moved = true; }
+        } else {
+          if (tryMove(p, 0, dy > 0 ? 1 : -1)) { sx = e.clientX; sy = e.clientY; moved = true; }
+        }
+      }
+    });
+    el.addEventListener('pointerup', () => {
+      if (!moved && !cleared) render();
+    });
+
+    boardEl.appendChild(el);
   });
 }
 
 function resetPuzzle() {
+  moveCount = 0;
   cleared = false;
+  selectedId = 'h2';
+  movesEl.textContent = 'てすう: 0';
+  statusEl.textContent = 'タップ or ドラッグで いどう';
   clearEl.classList.remove('show');
   pieces = cloneInitial();
   render();
+}
+
+function sendClear() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'puzzle_clear', moves: moveCount }, '*');
+  }
 }
 
 function closePuzzle() {
