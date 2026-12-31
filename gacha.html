@@ -15,46 +15,145 @@
     overflow: hidden;
   }
   .panel {
-    width: 92%; max-width: 360px;
+    position: relative;
+    width: 94%; max-width: 380px;
     background: #252c40; border: 3px solid #ffe066; border-radius: 12px;
-    padding: 16px; text-align: center;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    padding: 12px 14px 14px; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
   }
-  h1 { margin: 0 0 6px; font-size: 20px; color: #ffe066; letter-spacing: 1px; }
+  .top-row {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+  }
+  h1 { margin: 0; font-size: 16px; color: #ffe066; letter-spacing: 1px; }
+  .rate-btn {
+    background: #334155; color: #e2e8f0; border: 2px solid #94a3b8;
+    border-radius: 6px; font-family: 'DotGothic16', monospace;
+    font-size: 11px; padding: 2px 8px; cursor: pointer;
+  }
   .coins {
     display: inline-block; background: #161b28; border: 2px solid #5068a0;
-    border-radius: 20px; padding: 4px 14px; font-size: 14px; margin-bottom: 12px;
+    border-radius: 20px; padding: 2px 14px; font-size: 13px; margin-bottom: 8px;
   }
+
+  /* ガチャ本体 */
   .machine {
-    width: 140px; height: 150px; margin: 0 auto 12px; position: relative;
-    background: #dc2626; border: 4px solid #7f1d1d; border-radius: 14px;
-    display: flex; flex-direction: column; align-items: center; padding-top: 10px;
+    width: 156px; height: 184px; margin: 0 auto 10px; position: relative;
+    background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+    border: 4px solid #7f1d1d; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; padding-top: 8px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.25);
+  }
+  .machine.shake { animation: mshake 0.14s infinite; }
+  @keyframes mshake {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-2px, 1px) rotate(-1deg); }
+    50% { transform: translate(2px, -1px) rotate(1deg); }
+    75% { transform: translate(-1px, 1px) rotate(0deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
   }
   .globe {
-    width: 104px; height: 80px; background: rgba(255,255,255,0.18);
-    border: 3px solid #e2e8f0; border-radius: 40px 40px 18px 18px;
+    width: 120px; height: 84px; background: rgba(255,255,255,0.22);
+    border: 3px solid #e2e8f0; border-radius: 44px 44px 16px 16px;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
     gap: 4px; padding: 6px; overflow: hidden;
+    position: relative;
+  }
+  .globe::after {
+    content: ""; position: absolute; top: 6px; left: 10px; width: 28px; height: 10px;
+    background: rgba(255,255,255,0.45); border-radius: 10px; transform: rotate(-18deg);
   }
   .cap {
     width: 22px; height: 22px; border-radius: 50%;
-    border: 2px solid rgba(0,0,0,0.25);
+    border: 2px solid rgba(0,0,0,0.28);
+    background: linear-gradient(180deg, #fff 50%, var(--c) 50%);
   }
-  .c1 { background: #fde047; }
-  .c2 { background: #60a5fa; }
-  .c3 { background: #f472b6; }
-  .c4 { background: #4ade80; }
-  .dial {
-    width: 34px; height: 34px; margin-top: 10px; border-radius: 50%;
-    background: #f8fafc; border: 3px solid #334155;
+  .c1 { --c: #fde047; }
+  .c2 { --c: #60a5fa; }
+  .c3 { --c: #f472b6; }
+  .c4 { --c: #4ade80; }
+  .globe.jiggle .cap {
+    animation: jiggle 0.16s infinite alternate;
+  }
+  .globe.jiggle .cap:nth-child(2n) { animation-delay: 0.06s; }
+  @keyframes jiggle {
+    from { transform: translateY(0) rotate(-12deg); }
+    to   { transform: translateY(-6px) rotate(14deg); }
+  }
+
+  /* ダイヤル（回し感） */
+  .dial-wrap {
+    margin-top: 8px;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: #1e293b; border: 3px solid #e2e8f0;
     display: flex; align-items: center; justify-content: center;
-    font-size: 16px; color: #334155; transition: transform 0.5s ease;
   }
-  .dial.spin { transform: rotate(360deg); }
+  .dial {
+    width: 34px; height: 10px; border-radius: 5px;
+    background: #f8fafc; border: 2px solid #475569;
+    transition: transform 0.9s cubic-bezier(0.35, 0.05, 0.2, 1);
+  }
+  .dial.spin { transform: rotate(720deg); }
+
+  /* 排出口と飛び出るカプセル */
+  .tray {
+    position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+    width: 62px; height: 28px;
+    background: #0f172a; border: 3px solid #475569; border-radius: 6px 6px 10px 10px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: visible;
+  }
+  #drop-cap {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid #1e293b;
+    background: linear-gradient(180deg, #fff 50%, var(--dc, #60a5fa) 50%);
+    opacity: 0; transform: translateY(-22px) scale(0.5);
+  }
+  #drop-cap.drop {
+    animation: capdrop 0.65s cubic-bezier(0.25, 0.9, 0.35, 1.3) forwards;
+  }
+  @keyframes capdrop {
+    0%   { opacity: 0; transform: translateY(-22px) scale(0.5) rotate(0deg); }
+    45%  { opacity: 1; transform: translateY(10px) scale(1.05) rotate(220deg); }
+    72%  { opacity: 1; transform: translateY(2px) scale(1) rotate(320deg); }
+    100% { opacity: 1; transform: translateY(8px) scale(1.1) rotate(360deg); }
+  }
+
+  /* 景品表示モーダル */
+  #prize-modal, #rate-modal {
+    position: absolute; inset: 8px;
+    background: rgba(15, 23, 42, 0.96);
+    border: 3px solid #ffe066; border-radius: 10px;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px; z-index: 10;
+  }
+  #prize-modal.show, #rate-modal.show { display: flex; }
+  #prize-img {
+    width: 128px; height: 128px; object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 12px rgba(255,224,102,0.5));
+    animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  @keyframes pop {
+    from { transform: scale(0.3) translateY(20px); opacity: 0; }
+    to   { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  #prize-rarity { font-size: 13px; color: #fde047; margin-top: 6px; }
+  #prize-name { font-size: 15px; color: #fff; margin: 4px 0 12px; line-height: 1.4; }
+
+  #rate-list {
+    width: 100%; max-height: 220px; overflow-y: auto;
+    text-align: left; font-size: 11px; line-height: 1.65;
+    background: #1e293b; border: 2px solid #475569; border-radius: 8px;
+    padding: 8px 10px; margin: 8px 0 10px;
+  }
+  .r-sr { color: #fde047; }
+  .r-r  { color: #f472b6; }
+  .r-n  { color: #93c5fd; }
+
   #result {
-    min-height: 54px; margin-bottom: 12px;
+    min-height: 44px; margin-bottom: 10px;
     background: #161b28; border: 2px solid #5068a0; border-radius: 8px;
-    padding: 8px; font-size: 13px; line-height: 1.5;
+    padding: 6px 8px; font-size: 12px; line-height: 1.45;
     display: flex; align-items: center; justify-content: center; flex-direction: column;
   }
   .btn-row { display: flex; gap: 8px; justify-content: center; }
@@ -64,37 +163,93 @@
   }
   #btn-pull { background: #d97706; border-color: #ffe066; color: #fff; }
   #btn-pull:disabled { background: #475569; border-color: #64748b; color: #94a3b8; cursor: not-allowed; }
-  #btn-close { background: #334155; border-color: #94a3b8; color: #fff; }
+  #btn-close, #btn-ok, #btn-rate-close { background: #334155; border-color: #94a3b8; color: #fff; }
 </style>
 </head>
 <body>
 <div class="panel">
-  <h1>KIYOMIZU ガチャ</h1>
+  <div class="top-row">
+    <h1>KIYOMIZU ガチャ</h1>
+    <button class="rate-btn" onclick="openRates()">排出率</button>
+  </div>
   <div class="coins">コイン: <span id="coin-num">0</span> まい</div>
-  <div class="machine">
-    <div class="globe">
+
+  <div id="machine" class="machine">
+    <div id="globe" class="globe">
       <div class="cap c1"></div><div class="cap c2"></div><div class="cap c3"></div>
       <div class="cap c4"></div><div class="cap c1"></div><div class="cap c3"></div>
       <div class="cap c2"></div><div class="cap c4"></div>
     </div>
-    <div id="dial" class="dial">－</div>
+    <div class="dial-wrap"><div id="dial" class="dial"></div></div>
+    <div class="tray"><div id="drop-cap"></div></div>
   </div>
-  <div id="result">コインを 1まい つかって<br>ガチャを まわそう！</div>
+
+  <div id="result">コインを 1まい つかって<br>ふたりの ゆかりの品を ひこう！</div>
   <div class="btn-row">
     <button id="btn-pull" onclick="pullGacha()">まわす (1まい)</button>
     <button id="btn-close" onclick="closeGacha()">とじる</button>
   </div>
+
+  <!-- 景品画像ポップアップ -->
+  <div id="prize-modal">
+    <img id="prize-img" src="" alt="景品">
+    <div id="prize-rarity"></div>
+    <div id="prize-name"></div>
+    <button id="btn-ok" onclick="closePrizeModal()">OK!</button>
+  </div>
+
+  <!-- 排出率ポップアップ -->
+  <div id="rate-modal">
+    <h1 style="font-size:15px;">排出率（ていきょう わりあい）</h1>
+    <div id="rate-list"></div>
+    <button id="btn-rate-close" onclick="closeRates()">とじる</button>
+  </div>
 </div>
 
 <script>
+// weight の合計 = 100（そのまま % になります）
 const PRIZES = [
-  { id: 'cat_pin',    name: 'クロネコ先生の バッジ', rarity: 'R' },
-  { id: 'vball_key',  name: 'ミニバレーボール',      rarity: 'N' },
-  { id: 'flask_key',  name: 'ミニフラスコ',          rarity: 'N' },
-  { id: 'ring_box',   name: 'ゆびわの ミニケース',   rarity: 'SR' },
-  { id: 'cake_charm', name: 'ウエディングケーキ',    rarity: 'R' },
-  { id: 'flower_pin', name: 'あおい おはなピン',     rarity: 'N' }
+  { id: 'kesa',       name: '金があしらわれた袈裟',                   img: 'gacha_kesa.png',       rarity: 'SR', weight: 5  },
+  { id: 'ayumodoki',  name: 'アユモドキ',                             img: 'gacha_ayumodoki.png',  rarity: 'SR', weight: 5  },
+  { id: 'salamander', name: '京都水族館にいたオオサンショウウオ',     img: 'gacha_salamander.png', rarity: 'R',  weight: 8  },
+  { id: 'aroma',      name: '父が手作りした芳香剤',                   img: 'gacha_aroma.png',      rarity: 'R',  weight: 8  },
+  { id: 'rice',       name: 'おじいちゃんの作ったお米',               img: 'gacha_rice.png',       rarity: 'R',  weight: 8  },
+  { id: 'ramen_card', name: 'ラーメン一蓮家のスタンプカード',         img: 'gacha_ramen_card.png', rarity: 'R',  weight: 8  },
+  { id: 'tea',        name: '母がつんできた茶葉',                     img: 'gacha_tea.png',        rarity: 'N',  weight: 12 },
+  { id: 'ohsho',      name: '王将のスタンプカード',                   img: 'gacha_ohsho.png',      rarity: 'N',  weight: 12 },
+  { id: 'soba',       name: '林さんおすすめのそば',                   img: 'gacha_soba.png',       rarity: 'N',  weight: 12 },
+  { id: 'badge',      name: '端切れを使った手作り缶バッチ',           img: 'gacha_badge.png',      rarity: 'N',  weight: 11 },
+  { id: 'soccer',     name: 'よくなげたふにゃふにゃのサッカーボール', img: 'gacha_soccer.png',     rarity: 'N',  weight: 11 }
 ];
+
+const totalWeight = PRIZES.reduce((s, p) => s + p.weight, 0);
+
+function drawPrize() {
+  let r = Math.random() * totalWeight;
+  for (const p of PRIZES) {
+    if (r < p.weight) return p;
+    r -= p.weight;
+  }
+  return PRIZES[PRIZES.length - 1];
+}
+
+function openRates() {
+  const srSum = PRIZES.filter(p => p.rarity === 'SR').reduce((s, p) => s + p.weight, 0);
+  const rSum  = PRIZES.filter(p => p.rarity === 'R').reduce((s, p) => s + p.weight, 0);
+  const nSum  = PRIZES.filter(p => p.rarity === 'N').reduce((s, p) => s + p.weight, 0);
+  let html = `<div style="margin-bottom:6px; border-bottom:1px solid #475569; padding-bottom:4px;">`
+           + `<span class="r-sr">SR: ${srSum}%</span> / <span class="r-r">R: ${rSum}%</span> / <span class="r-n">N: ${nSum}%</span>`
+           + `</div>`;
+  PRIZES.forEach(p => {
+    const cls = p.rarity === 'SR' ? 'r-sr' : p.rarity === 'R' ? 'r-r' : 'r-n';
+    html += `<div style="display:flex; justify-content:space-between; gap:6px;">`
+          + `<span><b class="${cls}">[${p.rarity}]</b> ${p.name}</span>`
+          + `<span>${p.weight}%</span></div>`;
+  });
+  document.getElementById('rate-list').innerHTML = html;
+  document.getElementById('rate-modal').classList.add('show');
+}
+function closeRates() { document.getElementById('rate-modal').classList.remove('show'); }
 
 const params = new URLSearchParams(location.search);
 let coins = parseInt(params.get('coins') || '3', 10);
@@ -104,7 +259,14 @@ let spinning = false;
 const coinEl = document.getElementById('coin-num');
 const pullBtn = document.getElementById('btn-pull');
 const resultEl = document.getElementById('result');
+const machineEl = document.getElementById('machine');
+const globeEl = document.getElementById('globe');
 const dialEl = document.getElementById('dial');
+const dropCapEl = document.getElementById('drop-cap');
+const prizeModal = document.getElementById('prize-modal');
+const prizeImg = document.getElementById('prize-img');
+const prizeRarity = document.getElementById('prize-rarity');
+const prizeName = document.getElementById('prize-name');
 
 function refreshUI() {
   coinEl.textContent = coins;
@@ -116,20 +278,47 @@ function pullGacha() {
   spinning = true;
   coins -= 1;
   refreshUI();
+
+  // 1. ダイヤル回転＆本体シェイク
+  dropCapEl.classList.remove('drop');
   dialEl.classList.remove('spin');
   void dialEl.offsetWidth;
   dialEl.classList.add('spin');
-  resultEl.textContent = 'ガラガラ…！';
+  machineEl.classList.add('shake');
+  globeEl.classList.add('jiggle');
+  resultEl.textContent = 'カチッカチッ… ガラガラ……！';
 
+  const prize = drawPrize();
+  const capColor = prize.rarity === 'SR' ? '#fde047' : prize.rarity === 'R' ? '#f472b6' : '#60a5fa';
+
+  // 2. カプセルが排出口からコロン！と出る
   setTimeout(() => {
-    const prize = PRIZES[Math.floor(Math.random() * PRIZES.length)];
-    resultEl.innerHTML = `<span style="color:#ffe066;">[${prize.rarity}]</span> ${prize.name} を<br>てにいれた！`;
+    machineEl.classList.remove('shake');
+    globeEl.classList.remove('jiggle');
+    dropCapEl.style.setProperty('--dc', capColor);
+    void dropCapEl.offsetWidth;
+    dropCapEl.classList.add('drop');
+    resultEl.textContent = 'コロン！！';
+  }, 900);
+
+  // 3. カプセルがパカッと開いて景品表示
+  setTimeout(() => {
+    prizeImg.src = prize.img;
+    prizeRarity.textContent = `[ ${prize.rarity} ] (${prize.weight}%)`;
+    prizeName.textContent = `${prize.name} を てにいれた！`;
+    prizeModal.classList.add('show');
+    resultEl.innerHTML = `<span style="color:${capColor};">[${prize.rarity}]</span> ${prize.name}`;
+
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: 'gacha_result', prize: prize, coinsLeft: coins }, '*');
     }
     spinning = false;
     refreshUI();
-  }, 600);
+  }, 1600);
+}
+
+function closePrizeModal() {
+  prizeModal.classList.remove('show');
 }
 
 function closeGacha() {
