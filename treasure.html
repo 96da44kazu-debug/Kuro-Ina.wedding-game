@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>黒田家の秘宝</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #0b0f1a; color: #fff;
+    font-family: 'DotGothic16', monospace;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
+  }
+  .stage {
+    position: relative; z-index: 5;
+    width: 92%; max-width: 420px; text-align: center;
+    background: rgba(15, 23, 42, 0.88);
+    border: 3px solid #ffe066; border-radius: 14px;
+    padding: 20px 16px;
+    box-shadow: 0 0 28px rgba(255, 224, 102, 0.35);
+    transition: transform 0.1s ease;
+  }
+  .shake { animation: shake 0.35s infinite; }
+  @keyframes shake {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-4px, 3px) rotate(-1deg); }
+    50% { transform: translate(4px, -3px) rotate(1deg); }
+    75% { transform: translate(-3px, -2px) rotate(0deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  .chest {
+    font-size: 64px; margin: 6px 0 10px;
+    filter: drop-shadow(0 0 14px #fde047);
+    animation: float 1.6s infinite alternate ease-in-out;
+  }
+  @keyframes float { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+  h1 { margin: 0 0 8px; font-size: 20px; color: #ffe066; letter-spacing: 1px; }
+  #text {
+    font-size: 13px; line-height: 1.7; color: #f8fafc;
+    min-height: 76px; margin-bottom: 14px; white-space: pre-line;
+  }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  button {
+    font-family: 'DotGothic16', monospace; font-size: 14px;
+    padding: 9px 18px; border-radius: 8px; border: 2px solid; cursor: pointer;
+  }
+  #btn-open { background: #dc2626; border-color: #ffe066; color: #fff; }
+  #btn-close { background: #334155; border-color: #94a3b8; color: #fff; display: none; }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="stage" class="stage">
+  <div id="chest" class="chest">🧰</div>
+  <h1 id="title">黒田家の 秘宝</h1>
+  <div id="text">しんぞくひかえしつに 眠る
+ふしぎな 宝箱を 見つけた…
+
+ほんとうに あけますか？</div>
+  <div class="btn-row">
+    <button id="btn-open" onclick="openTreasure()">あける！！</button>
+    <button id="btn-close" onclick="closeTreasure()">もとへ もどる</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('fx');
+const ctx = canvas.getContext('2d');
+function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+const particles = [];
+const EMOJIS = ['🏐', '🧪', '🐈‍⬛', '💍', '🎉', '✨', '❤️', '🪙', '🌸', '🐟'];
+let chaos = false;
+
+function spawnBurst(count = 40) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 6;
+    particles.push({
+      x: canvas.width / 2,
+      y: canvas.height / 2,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      size: 18 + Math.random() * 18,
+      emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)],
+      life: 1,
+      decay: 0.004 + Math.random() * 0.006,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.15
+    });
+  }
+}
+
+function loop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (chaos && Math.random() < 0.35) spawnBurst(3);
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.08;
+    p.rot += p.vrot; p.life -= p.decay;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.font = `${p.size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p.emoji, 0, 0);
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+
+function openTreasure() {
+  const stage = document.getElementById('stage');
+  const chest = document.getElementById('chest');
+  const title = document.getElementById('title');
+  const text = document.getElementById('text');
+  const btnOpen = document.getElementById('btn-open');
+  const btnClose = document.getElementById('btn-close');
+
+  btnOpen.style.display = 'none';
+  stage.classList.add('shake');
+  chest.textContent = '💥';
+  title.textContent = 'ドゴォォォォォン！！！';
+  text.textContent = 'な、なんだ！？\n秘宝の ふういんが とけた……！！';
+  spawnBurst(80);
+
+  setTimeout(() => {
+    stage.classList.remove('shake');
+    chaos = true;
+    chest.textContent = '👑';
+    title.textContent = '✨ 真・結婚おめでとう！ ✨';
+    text.textContent =
+      'なかから でてきたのは……\n' +
+      '【えいえんの きずな ＆ 笑顔】だった！\n\n' +
+      '黒田家・稲端下家のみんなと\n' +
+      'これからも さいこうの 冒険を！！';
+    btnClose.style.display = 'inline-block';
+    spawnBurst(100);
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'treasure_opened' }, '*');
+    }
+  }, 1500);
+}
+
+function closeTreasure() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'close_minigame' }, '*');
+  }
+}
+</script>
+</body>
+</html>
