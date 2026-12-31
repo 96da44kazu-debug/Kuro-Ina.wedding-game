@@ -15,52 +15,49 @@
     overflow: hidden;
   }
   .panel {
-    width: 92%; max-width: 360px;
+    width: 94%; max-width: 380px;
     background: #1e293b; border: 3px solid #38bdf8; border-radius: 12px;
-    padding: 16px; text-align: center;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    padding: 12px; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
   }
-  h1 { margin: 0 0 8px; font-size: 18px; color: #7dd3fc; letter-spacing: 1px; }
-  #pond {
-    position: relative; width: 100%; height: 170px;
-    background: linear-gradient(180deg, #0284c7 0%, #0369a1 60%, #0c4a6e 100%);
-    border: 3px solid #0ea5e9; border-radius: 10px;
-    overflow: hidden; margin-bottom: 12px;
+  h1 { margin: 0 0 8px; font-size: 16px; color: #7dd3fc; letter-spacing: 1px; }
+  #scene-wrap {
+    position: relative; width: 100%; aspect-ratio: 4 / 3;
+    border: 3px solid #0ea5e9; border-radius: 8px; overflow: hidden;
+    background: #0c4a6e; margin-bottom: 10px;
   }
-  .ripple {
-    position: absolute; left: 50%; top: 55%;
-    width: 24px; height: 10px; margin-left: -12px; margin-top: -5px;
-    border: 2px solid rgba(255,255,255,0.65); border-radius: 50%;
-    animation: rip 1.4s infinite ease-out;
+  canvas {
+    width: 100%; height: 100%; display: block;
+    image-rendering: pixelated;
   }
-  @keyframes rip {
-    from { transform: scale(0.8); opacity: 0.9; }
-    to   { transform: scale(2.8); opacity: 0; }
-  }
-  #float-bob {
-    position: absolute; left: 50%; top: 52%;
-    font-size: 28px; transform: translate(-50%, -50%);
-    transition: top 0.15s ease;
-  }
-  #float-bob.hit { top: 64%; }
-  #alert {
-    position: absolute; left: 50%; top: 22%;
-    transform: translateX(-50%);
-    font-size: 24px; color: #fde047; font-weight: bold;
-    text-shadow: 2px 2px 0 #000;
-    display: none;
-  }
-  #staff-overlay {
+  #catch-modal {
     position: absolute; inset: 0;
-    background: rgba(127, 29, 29, 0.92);
+    background: rgba(15, 23, 42, 0.9);
     display: none; flex-direction: column; align-items: center; justify-content: center;
-    padding: 12px; z-index: 10;
+    padding: 10px; z-index: 10;
   }
-  #staff-overlay.show { display: flex; }
+  #catch-modal.show { display: flex; }
+  #catch-img {
+    width: 112px; height: 112px; object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.6));
+    animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  #catch-img.gold {
+    filter: drop-shadow(0 0 18px #fde047);
+  }
+  @keyframes pop {
+    from { transform: scale(0.3) translateY(20px); opacity: 0; }
+    to   { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  #catch-label {
+    margin-top: 6px; font-size: 15px; color: #ffe066;
+    text-shadow: 2px 2px 0 #000;
+  }
   #msg {
-    min-height: 52px; background: #0f172a; border: 2px solid #475569;
-    border-radius: 8px; padding: 8px; font-size: 13px; line-height: 1.5;
-    margin-bottom: 12px; display: flex; align-items: center; justify-content: center;
+    min-height: 48px; background: #0f172a; border: 2px solid #475569;
+    border-radius: 8px; padding: 6px 8px; font-size: 13px; line-height: 1.45;
+    margin-bottom: 10px; display: flex; align-items: center; justify-content: center;
   }
   .btn-row { display: flex; gap: 8px; justify-content: center; }
   button {
@@ -68,7 +65,9 @@
     padding: 8px 16px; border-radius: 8px; border: 2px solid; cursor: pointer;
   }
   #btn-action { background: #0284c7; border-color: #7dd3fc; color: #fff; }
-  #btn-action.hit { background: #dc2626; border-color: #fde047; animation: pulse 0.4s infinite alternate; }
+  #btn-action.waiting { background: #d97706; border-color: #fde68a; }
+  #btn-action.hit { background: #dc2626; border-color: #fde047; animation: pulse 0.35s infinite alternate; }
+  #btn-action:disabled { background: #475569; border-color: #64748b; color: #94a3b8; cursor: not-allowed; }
   @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
   #btn-close { background: #334155; border-color: #94a3b8; color: #fff; }
 </style>
@@ -76,15 +75,11 @@
 <body>
 <div class="panel">
   <h1>東山庭の 池つり</h1>
-  <div id="pond">
-    <div class="ripple"></div>
-    <div id="float-bob">🎣</div>
-    <div id="alert">！</div>
-    <div id="staff-overlay">
-      <div style="font-size:32px; margin-bottom:4px;">💢</div>
-      <div style="font-size:14px; color:#fde047; line-height:1.6;">
-        スタッフ「お客様！！<br>お庭の 池で つりは<br>こまります！！」
-      </div>
+  <div id="scene-wrap">
+    <canvas id="cv" width="240" height="180"></canvas>
+    <div id="catch-modal">
+      <img id="catch-img" src="" alt="つりあげたもの">
+      <div id="catch-label"></div>
     </div>
   </div>
   <div id="msg">「なげる」を おして<br>つりを はじめよう！</div>
@@ -95,90 +90,124 @@
 </div>
 
 <script>
-let phase = 'idle'; // idle | waiting | hit | done | caught
-let waitTimer = null;
-
-const bobEl = document.getElementById('float-bob');
-const alertEl = document.getElementById('alert');
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
 const msgEl = document.getElementById('msg');
 const btnEl = document.getElementById('btn-action');
-const staffEl = document.getElementById('staff-overlay');
+const catchModal = document.getElementById('catch-modal');
+const catchImg = document.getElementById('catch-img');
+const catchLabel = document.getElementById('catch-label');
+
+let phase = 'idle'; // idle | waiting | hit | done | staff_walk | caught
+let waitTimer = null;
+let escapeTimer = null;
+let staffX = 250;
+let staffY = 148;
+let fishShadow = { x: 40, y: 72, active: false };
+let alertMark = false;
+let t = 0;
 
 function rollCatch() {
   const r = Math.random();
-  if (r < 0.10) return { name: 'コイキング', rarity: 'レア★', isCoin: false };
-  if (r < 0.25) return { name: '恋のお守り', rarity: 'ラッキー', isCoin: false };
-  if (r < 0.55) return { name: 'ガチャコイン', rarity: '', isCoin: true };
-  return { name: 'コイ', rarity: '', isCoin: false };
+  if (r < 0.01) return { name: '金のコイキング', img: 'fish_koiking_gold.png', rarity: '超レア★★★', isCoin: false, gold: true };
+  if (r < 0.11) return { name: 'コイキング',     img: 'fish_koiking.png',      rarity: 'レア★',      isCoin: false, gold: false };
+  if (r < 0.26) return { name: '恋のお守り',     img: 'fish_omamori.png',      rarity: 'ラッキー',    isCoin: false, gold: false };
+  if (r < 0.56) return { name: 'ガチャコイン',   img: 'fish_coin.png',         rarity: '',            isCoin: true,  gold: false };
+  return { name: 'コイ', img: 'fish_koi.png', rarity: '', isCoin: false, gold: false };
+}
+
+function clearTimers() {
+  clearTimeout(waitTimer);
+  clearTimeout(escapeTimer);
 }
 
 function onAction() {
   if (phase === 'idle' || phase === 'done') {
     startCast();
+  } else if (phase === 'waiting') {
+    // 早すぎ（フライング）
+    missFish('はやかった！<br>魚が おどろいて にげてしまった…！');
   } else if (phase === 'hit') {
     reelIn();
+  } else if (phase === 'caught') {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'fish_caught_by_staff' }, '*');
+    }
   }
 }
 
-function startCast() {
-  phase = 'waiting';
-  bobEl.textContent = '🔴';
-  bobEl.classList.remove('hit');
-  alertEl.style.display = 'none';
-  staffEl.classList.remove('show');
-  btnEl.textContent = 'まちちゅう…';
-  btnEl.classList.remove('hit');
-  btnEl.disabled = true;
-  msgEl.innerHTML = 'ウキを みつめている……<br>しずんだら タップ！';
+function missFish(message) {
+  clearTimers();
+  phase = 'done';
+  alertMark = false;
+  fishShadow.active = false;
+  btnEl.classList.remove('waiting', 'hit');
+  btnEl.textContent = 'もう1かい';
+  btnEl.disabled = false;
+  msgEl.innerHTML = message;
+}
 
-  const delay = 1400 + Math.random() * 1400;
+function startCast() {
+  clearTimers();
+  phase = 'waiting';
+  catchModal.classList.remove('show');
+  catchImg.classList.remove('gold');
+  alertMark = false;
+  staffX = 255;
+  fishShadow = { x: 30, y: 68 + Math.random() * 14, active: true };
+  btnEl.textContent = 'ひく（はやい！）';
+  btnEl.classList.remove('hit');
+  btnEl.classList.add('waiting');
+  btnEl.disabled = false;
+  msgEl.innerHTML = 'ウキを みつめている……<br>「！」が でたら すばやく おせ！';
+
+  const delay = 1600 + Math.random() * 1600;
   waitTimer = setTimeout(() => {
-    // 5回に1回（20%）スタッフに見つかって中断
+    // 5回に1回（20%）スタッフが背後から声をかけて中断
     if (Math.random() < 0.20) {
-      phase = 'caught';
-      staffEl.classList.add('show');
-      msgEl.innerHTML = 'スタッフに みつかって<br>ちゅうだん させられた……！';
-      btnEl.textContent = 'もどる';
-      btnEl.disabled = false;
-      btnEl.onclick = () => {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'fish_caught_by_staff' }, '*');
-        }
-      };
+      phase = 'staff_walk';
+      btnEl.classList.remove('waiting', 'hit');
+      btnEl.disabled = true;
+      msgEl.innerHTML = '……！？<br>だれかが うしろから きたぞ……！';
       return;
     }
 
     phase = 'hit';
-    bobEl.classList.add('hit');
-    alertEl.style.display = 'block';
+    alertMark = true;
     msgEl.innerHTML = 'あっ！ かかった！！<br>いまのうちに ひきあげろ！';
     btnEl.textContent = 'つりあげる！';
+    btnEl.classList.remove('waiting');
     btnEl.classList.add('hit');
     btnEl.disabled = false;
+
+    // 1.2秒以内に押さないと逃げられる（遅すぎ）
+    escapeTimer = setTimeout(() => {
+      if (phase === 'hit') {
+        missFish('おそかった！<br>魚に にげられてしまった…！');
+      }
+    }, 1200);
   }, delay);
 }
 
 function reelIn() {
+  clearTimers();
   phase = 'done';
-  alertEl.style.display = 'none';
-  bobEl.classList.remove('hit');
-  btnEl.classList.remove('hit');
+  alertMark = false;
+  fishShadow.active = false;
+  btnEl.classList.remove('waiting', 'hit');
   btnEl.textContent = 'もう1かい';
 
   const res = rollCatch();
-  if (res.name === 'コイキング') {
-    bobEl.textContent = '🐟';
-    msgEl.innerHTML = `<span style="color:#fde047;">[${res.rarity}]</span><br>なんと <b>コイキング</b> が つれた！！`;
-  } else if (res.isCoin) {
-    bobEl.textContent = '🪙';
-    msgEl.innerHTML = `おっ！ <b>ガチャコイン</b> を<br>つりあげた！ (+1まい)`;
-  } else if (res.name === '恋のお守り') {
-    bobEl.textContent = '🧧';
-    msgEl.innerHTML = `<span style="color:#f472b6;">[${res.rarity}]</span><br><b>恋のお守り</b> を つりあげた！`;
-  } else {
-    bobEl.textContent = '🎏';
-    msgEl.innerHTML = `やった！ <b>コイ</b> を つりあげた！`;
-  }
+  catchImg.src = res.img;
+  if (res.gold) catchImg.classList.add('gold');
+  catchLabel.textContent = res.rarity ? `[${res.rarity}] ${res.name}！` : `${res.name}！`;
+  catchModal.classList.add('show');
+
+  msgEl.innerHTML = res.isCoin
+    ? `おっ！ <b>ガチャコイン</b> を つりあげた！ (+1まい)`
+    : res.gold
+      ? `<span style="color:#fde047;">キラーン！！</span><br>なんと <b>金のコイキング</b> を つりあげた！！`
+      : `やった！ <b>${res.name}</b> を つりあげた！`;
 
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: 'fish_result', item: res.name, isCoin: res.isCoin }, '*');
@@ -186,11 +215,134 @@ function reelIn() {
 }
 
 function closeFishing() {
-  clearTimeout(waitTimer);
+  clearTimers();
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: 'close_minigame' }, '*');
   }
 }
+
+/* ====== 描画ループ ====== */
+function drawPerson(x, y, bodyColor, isStaff) {
+  ctx.save();
+  ctx.translate(Math.floor(x), Math.floor(y));
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(-10, 14, 20, 6);
+  ctx.fillStyle = '#202028';
+  ctx.fillRect(-8, -14, 16, 14);
+  ctx.fillStyle = isStaff ? '#1e293b' : '#4a3020';
+  ctx.fillRect(-7, -12, 14, 10);
+  ctx.fillStyle = '#202028';
+  ctx.fillRect(-9, 0, 18, 16);
+  ctx.fillStyle = bodyColor;
+  ctx.fillRect(-7, 2, 14, 12);
+  ctx.restore();
+}
+
+function render(now) {
+  t = now * 0.004;
+
+  ctx.fillStyle = '#15803d';
+  ctx.fillRect(0, 0, 240, 24);
+  ctx.fillStyle = '#16a34a';
+  for (let i = 0; i < 240; i += 24) ctx.fillRect(i + 4, 8, 14, 10);
+
+  const grad = ctx.createLinearGradient(0, 24, 0, 118);
+  grad.addColorStop(0, '#0369a1');
+  grad.addColorStop(1, '#0284c7');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 24, 240, 94);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (let i = 0; i < 6; i++) {
+    const wx = (i * 44 + t * 8) % 240;
+    ctx.fillRect(wx, 34 + (i % 3) * 24, 18, 2);
+  }
+
+  if (fishShadow.active) {
+    if (phase === 'waiting') fishShadow.x += (118 - fishShadow.x) * 0.015;
+    ctx.save();
+    ctx.fillStyle = 'rgba(12, 42, 64, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(fishShadow.x, fishShadow.y, 10, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(0, 118, 240, 6);
+  ctx.fillStyle = '#92400e';
+  ctx.fillRect(0, 124, 240, 56);
+  ctx.fillStyle = '#78350f';
+  for (let y = 132; y < 180; y += 10) ctx.fillRect(0, y, 240, 2);
+
+  const bobX = 120;
+  const bobY = (phase === 'hit') ? 78 + Math.sin(t * 14) * 3 : 70 + Math.sin(t * 2) * 2;
+
+  if (phase === 'waiting' || phase === 'hit') {
+    const r = ((t * 12) % 18) + 4;
+    ctx.strokeStyle = phase === 'hit' ? 'rgba(253,224,71,0.9)' : 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = phase === 'hit' ? 2 : 1;
+    ctx.beginPath();
+    ctx.ellipse(bobX, bobY + 2, r, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  drawPerson(120, 142, '#3870c8', false);
+
+  if (phase === 'waiting' || phase === 'hit' || phase === 'staff_walk' || phase === 'caught') {
+    const tipX = 120;
+    const tipY = phase === 'hit' ? 42 + Math.sin(t * 14) * 4 : 34;
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(126, 138);
+    ctx.quadraticCurveTo(124, 80, tipX, tipY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(bobX, bobY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(bobX - 3, bobY - 3, 6, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bobX - 3, bobY + 1, 6, 3);
+  }
+
+  if (phase === 'staff_walk' || phase === 'caught') {
+    if (phase === 'staff_walk') {
+      staffX -= 1.8;
+      if (staffX <= 146) {
+        staffX = 146;
+        phase = 'caught';
+        msgEl.innerHTML = 'スタッフ「お客様！！<br>お庭の 池で つりは こまります！」';
+        btnEl.textContent = 'もどる';
+        btnEl.disabled = false;
+      }
+    }
+    drawPerson(staffX, staffY, '#27ae60', true);
+    if (phase === 'caught') {
+      ctx.fillStyle = '#ff3b30';
+      ctx.font = 'bold 14px DotGothic16, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('💢', staffX, staffY - 22);
+    }
+  }
+
+  if (alertMark) {
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 18px DotGothic16, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('！', 120, 118 + Math.sin(t * 16) * 2);
+  }
+
+  requestAnimationFrame(render);
+}
+
+requestAnimationFrame(render);
 </script>
 </body>
 </html>
