@@ -14,12 +14,12 @@ window.WORLD_DATA = {
   positions: {
     groomSeat: { x: 42, y: 145 },
     brideSeat: { x: 42, y: 153 },
-    gacha: { x: 309, y: 190 },
+    gacha: { x: 311, y: 183 },
     pond: { xMin: 351, xMax: 393, yMin: 276, yMax: 293 },
     stairs1Fto2F: { x: 229, yMin: 125, yMax: 143, yCenter: 134 },
     stairs2Fto1F: { x: 243, yMin: 150, yMax: 169, yCenter: 159 },
-    chapelAltar: { x: 64, y: 226 },
-    treasure: { x: 68, y: 76 }
+    chapelAltar: { x: 30, y: 238 },
+    treasure: { x: 68, y: 73 }
   },
 
   // 1Fの調べるポイント（プロフィールブック・アルバム・2人の年表）
@@ -61,9 +61,9 @@ window.WORLD_DATA = {
   ],
 
   secretItems: [
-    { id: 'kw1', x: 430, y: 260, word: '『きずな』' },
-    { id: 'kw2', x: 210, y: 265, word: '『えがお』' },
-    { id: 'kw3', x: 95,  y: 120, word: '『みらい』' }
+    { id: 'kw1', x: 430, y: 260, word: '『かがく』' },
+    { id: 'kw2', x: 210, y: 265, word: '『ばれー』' },
+    { id: 'kw3', x: 95,  y: 120, word: '『きょういく』' }
   ],
 
   coinSpots: [
