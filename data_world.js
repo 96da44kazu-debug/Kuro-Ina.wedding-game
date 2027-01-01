@@ -22,25 +22,22 @@ window.WORLD_DATA = {
     treasure: { x: 68, y: 73 }
   },
 
-  // 1Fの調べるポイント（プロフィールブック・アルバム・2人の年表）
+// 1Fの調べるポイント（プロフィールブック・アルバム・2人の年表）
   inspectSpots1F: [
     {
-      id: 'profile_book', x: 112, y: 170,
+      id: 'profile_book', x: 108, y: 165,
       label: '未来へひろがるwedding',
-      text: '中学校 啓林館 理科の 教科書ふうの\nプロフィールブックだ！\nふたりの プロフィールが のっている！',
-      img: 'profile_book.png'
+      text: '中学校 啓林館 理科の 教科書ふうの\nプロフィールブックだ！\nふたりの プロフィールが のっている！'
     },
     {
-      id: 'album', x: 430, y: 201,
+      id: 'album', x: 433, y: 194,
       label: 'おもいでアルバム',
-      text: 'ふたりの 冒険と 思い出の しゃしんが\nいっぱい はってある！',
-      img: 'album.png'
+      text: 'ふたりの 冒険と 思い出の しゃしんが\nいっぱい はってある！'
     },
     {
-      id: 'timeline', x: 400, y: 195,
+      id: 'timeline', x: 397, y: 271,
       label: '2人の年表',
-      text: '出会いから 結婚式までの あゆみが\n巻物ふうの 年表に なっている！',
-      img: 'timeline.png'
+      text: '出会いから 結婚式までの あゆみが\n巻物ふうの 年表に なっている！'
     }
   ],
 
@@ -59,7 +56,6 @@ window.WORLD_DATA = {
       isFitting: true
     }
   ],
-
   secretItems: [
     { id: 'kw1', x: 430, y: 260, word: '『かがく』' },
     { id: 'kw2', x: 210, y: 265, word: '『ばれー』' },
