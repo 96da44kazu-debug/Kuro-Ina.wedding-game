@@ -46,11 +46,17 @@
     min-height: 76px; margin-bottom: 14px; white-space: pre-line;
   }
   .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  button {
+  button, a.btn-link {
     font-family: 'DotGothic16', monospace; font-size: 14px;
     padding: 9px 18px; border-radius: 8px; border: 2px solid; cursor: pointer;
+    text-decoration: none; display: inline-block;
   }
   #btn-open { background: #dc2626; border-color: #ffe066; color: #fff; }
+  #btn-kuroria {
+    background: #0284c7; border-color: #bae6fd; color: #fff;
+    display: none;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.7);
+  }
   #btn-close { background: #334155; border-color: #94a3b8; color: #fff; display: none; }
 </style>
 </head>
@@ -65,6 +71,7 @@
 ほんとうに あけますか？</div>
   <div class="btn-row">
     <button id="btn-open" onclick="openTreasure()">あける！！</button>
+    <a id="btn-kuroria" class="btn-link" href="https://96da44kazu-debug.github.io/kuroria/" target="_top" rel="noopener noreferrer">最後の本当の冒険へ →</a>
     <button id="btn-close" onclick="closeTreasure()">もとへ もどる</button>
   </div>
 </div>
@@ -126,6 +133,7 @@ function openTreasure() {
   const title = document.getElementById('title');
   const text = document.getElementById('text');
   const btnOpen = document.getElementById('btn-open');
+  const btnKuroria = document.getElementById('btn-kuroria');
   const btnClose = document.getElementById('btn-close');
 
   btnOpen.style.display = 'none';
@@ -145,6 +153,7 @@ function openTreasure() {
       '【えいえんの きずな ＆ 笑顔】だった！\n\n' +
       '黒田家・稲端下家のみんなと\n' +
       'これからも さいこうの 冒険を！！';
+    btnKuroria.style.display = 'inline-block';
     btnClose.style.display = 'inline-block';
     spawnBurst(100);
     if (window.parent && window.parent !== window) {

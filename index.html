@@ -226,7 +226,7 @@
   .btn-a { background: #d94c4c; border-color: #f49797; color: #fff; }
   .btn-b { background: #4569a8; border-color: #8eb0ea; color: #fff; width: 52px; height: 52px; font-size: 13px; }
   .btn-b.throw-mode { background: #d97706; border-color: #fde68a; }
-#wallpaper-img {
+  #wallpaper-img, #scroll-img {
     width: 100%; max-width: 190px; aspect-ratio: 9 / 16;
     object-fit: cover; border: 3px solid #ffe066; border-radius: 10px;
     margin: 6px 0 8px; box-shadow: 0 0 16px rgba(255,224,102,0.5);
@@ -317,8 +317,7 @@
       <iframe id="minigame-frame" src="about:blank" title="ミニゲーム"></iframe>
     </div>
 
-    <!-- タイトル画面 -->
-<!-- こいおやじのスマホ壁紙モーダル -->
+    <!-- こいおやじのスマホ壁紙モーダル -->
     <div id="ov-wallpaper" class="overlay" style="z-index: 50;">
       <h2>📱 こいおやじの 自撮り壁紙</h2>
       <img id="wallpaper-img" src="koi_oyaji_wallpaper.png" alt="こいおやじと金のコイキングの自撮り壁紙">
@@ -327,6 +326,18 @@
         <button class="pill-btn" onclick="closeWallpaper()">とじる</button>
       </div>
     </div>
+
+    <!-- ガチャコンプ掛け軸モーダル -->
+    <div id="ov-scroll" class="overlay" style="z-index: 50;">
+      <h2>📜 くろいなの 掛け軸</h2>
+      <img id="scroll-img" src="gacha_scroll_wallpaper.png" alt="掛け軸のスマホ壁紙">
+      <div style="display:flex; gap:8px;">
+        <a class="pill-btn gold" href="gacha_scroll_wallpaper.png" download="gacha_scroll_wallpaper.png" style="text-decoration:none;">💾 保存する</a>
+        <button class="pill-btn" onclick="closeScrollWallpaper()">とじる</button>
+      </div>
+    </div>
+
+    <!-- タイトル画面 -->
     <div id="ov-title" class="overlay open">
       <img src="icon.png" alt="icon" class="title-icon" onerror="this.style.display='none'">
       <div class="game-logo" id="title-logo" onclick="tapTitleLogo()">KIYOMIZU<br>WEDDING RPG</div>
@@ -354,7 +365,32 @@
   </div>
 </div>
 
+<!-- 外部データファイル（順番重要：world → npcs → dialogues） -->
+<script src="data_world.js"></script>
+<script src="data_npcs.js"></script>
+<script src="data_dialogues.js"></script>
+
 <script>
+/* ====== 外部データ読み込み ====== */
+const WD = window.WORLD_DATA;
+const MAP_W = WD.mapW;
+const MAP_H = WD.mapH;
+const GROOM_SEAT = WD.positions.groomSeat;
+const BRIDE_SEAT = WD.positions.brideSeat;
+const GACHA_POS = WD.positions.gacha;
+const POND_AREA = WD.positions.pond;
+const STAIRS_1F_TO_2F = WD.positions.stairs1Fto2F;
+const STAIRS_2F_TO_1F = WD.positions.stairs2Fto1F;
+const CHAPEL_ALTAR = WD.positions.chapelAltar;
+const TREASURE_POS = WD.positions.treasure;
+const GACHA_ALL_ITEMS = WD.gachaAllItems;
+const COIN_SPOTS = WD.coinSpots;
+const inspectSpots1F = WD.inspectSpots1F;
+const inspectSpots2F = WD.inspectSpots2F || [];
+const secretItems = WD.secretItems;
+const npcsByFloor = window.NPCS_DATA;
+const DLG = window.NPC_DIALOGUES;
+
 /* ====== ズーム＆キャンバス ====== */
 let camZoom = 2.4;
 const CHAR_SCALE = 0.45;
@@ -454,8 +490,11 @@ function renderTitleButtons() {
       html += `<button class="start-btn bride" onclick="startAsRole('bride')">🧪 新婦モードで はじめる</button>`;
     }
   }
-if (state.hasWallpaper) {
+  if (state.hasWallpaper) {
     html += `<button class="start-btn wallpaper" onclick="openWallpaper()">📱 こいおやじの壁紙</button>`;
+  }
+  if (state.hasScrollWallpaper) {
+    html += `<button class="start-btn wallpaper" onclick="openScrollWallpaper()">📜 くろいなの掛け軸</button>`;
   }
   btns.innerHTML = html;
 }
@@ -464,6 +503,12 @@ function openWallpaper() {
 }
 function closeWallpaper() {
   document.getElementById('ov-wallpaper').classList.remove('open');
+}
+function openScrollWallpaper() {
+  document.getElementById('ov-scroll').classList.add('open');
+}
+function closeScrollWallpaper() {
+  document.getElementById('ov-scroll').classList.remove('open');
 }
 function goTitle() {
   clearDirs();
@@ -521,7 +566,9 @@ function openSecretTrailer() {
 
 /* ====== ストーリー＆カバンステート ====== */
 const state = {
-koiOyajiMet: false,
+  gachaRattling: false,
+  hasScrollWallpaper: localStorage.getItem('kiyomizu_scroll_wallpaper') === '1',
+  koiOyajiMet: false,
   hasWallpaper: localStorage.getItem('kiyomizu_koi_wallpaper') === '1',
   floor: 1,
   phase: 0,
@@ -539,6 +586,19 @@ koiOyajiMet: false,
   items: []
 };
 
+function checkGachaComplete() {
+  if (state.gachaRattling || state.hasScrollWallpaper) return;
+  const completed = GACHA_ALL_ITEMS.every(name => state.items.some(i => i.name === name && i.count > 0));
+  if (completed) {
+    state.gachaRattling = true;
+    beep(180, 0.08, 0.06, 'sawtooth');
+    setTimeout(() => beep(220, 0.08, 0.06, 'sawtooth'), 140);
+    setTimeout(() => {
+      showMsg('……ガタガタ、ガタッ！\nどこかで 音がしたような……？\n（ガチャがちゃの方から 聞こえた！）');
+    }, 350);
+  }
+}
+
 function addItem(name) {
   const existing = state.items.find(i => i.name === name);
   if (existing) existing.count += 1;
@@ -547,7 +607,6 @@ function addItem(name) {
 
 /* ====== どこでもドア ====== */
 function debugGiveDoor() {
-
   state.bagUnlocked = true;
   if (!state.hasDoor) {
     state.hasDoor = true;
@@ -557,9 +616,9 @@ function debugGiveDoor() {
   fanfare();
   showMsg('デバッグ：カバンに\n「どこでもドア」を いれたぞ！\nカバンから すきな 座標へ とべる！');
 }
+
 /* ====== デバッグ：全グッズ・全状態を一括解放 ====== */
 function debugUnlockAll() {
-  // 基本フラグ・モード解放
   state.bagUnlocked = true;
   state.phase = 4;
   state.gameCleared = true;
@@ -570,7 +629,6 @@ function debugUnlockAll() {
   state.hasWallpaper = true;
   localStorage.setItem('kiyomizu_koi_wallpaper', '1');
 
-  // コイン＆キーワード全回収
   state.coins = 99;
   state.keywords.add('kw1');
   state.keywords.add('kw2');
@@ -580,13 +638,15 @@ function debugUnlockAll() {
   state.inspected.add('flower');
   state.inspected.add('drink');
 
-  // カバンの中身（重複しないように追加）
   const allItems = [
     'ごしゅうぎぶくろ(わたした)',
     'どこでもドア',
-    'コイキング',
+    '黒田家の秘宝',
     '金のコイキング',
-    '黒田家の秘宝'
+    'コイキング',
+    '恋のお守り',
+    'コイ',
+    ...GACHA_ALL_ITEMS
   ];
   allItems.forEach(name => {
     if (!state.items.some(i => i.name === name)) {
@@ -598,7 +658,9 @@ function debugUnlockAll() {
   updateQuestBar();
   renderTitleButtons();
   fanfare();
-  showMsg('デバッグ：すべての グッズ・\nコイン99まい・しんろう/しんぷモード・\n秘宝・壁紙を かいほうしたぞ！');
+  showMsg('デバッグ：すべての グッズ・\nコイン99まい・しんろう/しんぷモード・\n秘宝・壁紙を かいほうしたぞ！', () => {
+    checkGachaComplete();
+  });
 }
 
 function openDoorOverlay() {
@@ -643,9 +705,6 @@ function openBag() {
   document.getElementById('ov-bag').classList.add('open');
 }
 function closeBag() { document.getElementById('ov-bag').classList.remove('open'); }
-
-const GROOM_SEAT = { x: 86, y: 150 };
-const BRIDE_SEAT = { x: 104, y: 150 };
 
 function updateQuestBar() {
   const qt = document.getElementById('quest-text');
@@ -718,7 +777,7 @@ window.addEventListener('message', (e) => {
     state.coins += 3;
     addItem('ごしゅうぎぶくろ(わたした)');
     updateQuestBar();
-    showMsg('「しゅうぎぶくろ」を とりだした！\n【カバン機能が かいほうされた！】\n\nうけつけ「おれいに ガチャコイン 3まい どうぞ！\n(x:312 y:189 の ガチャで つかえますよ)」');
+    showMsg('「しゅうぎぶくろ」を とりだした！\n【カバン機能が かいほうされた！】\n\nうけつけ「おれいに ガチャコイン 3まい どうぞ！\n(x:309 y:190 の ガチャで つかえますよ)」');
   } else if (data.type === 'thief_clear') {
     closeMinigame();
     fanfare();
@@ -729,6 +788,7 @@ window.addEventListener('message', (e) => {
     state.coins = Math.max(0, data.coinsLeft);
     if (data.prize && data.prize.name) addItem(data.prize.name);
     updateQuestBar();
+    checkGachaComplete();
   } else if (data.type === 'fish_result') {
     if (data.isCoin) state.coins += 1;
     else if (data.item) addItem(data.item);
@@ -759,10 +819,9 @@ window.addEventListener('message', (e) => {
 });
 
 /* ====== マルチフロア（1F / 2F） ====== */
-const MAP_W = 480, MAP_H = 320;
 const floors = {
-  1: { mapSrc:'map_1f.jpeg', maskSrc:'mask_1f.png', mapImg:new Image(), mapLoaded:false, mapError:false, maskCanvas:document.createElement('canvas'), maskData:null, debugCanvas:document.createElement('canvas') },
-  2: { mapSrc:'map_2f.jpeg', maskSrc:'mask_2f.png', mapImg:new Image(), mapLoaded:false, mapError:false, maskCanvas:document.createElement('canvas'), maskData:null, debugCanvas:document.createElement('canvas') }
+  1: { ...WD.floors[1], mapImg:new Image(), mapLoaded:false, mapError:false, maskCanvas:document.createElement('canvas'), maskData:null, debugCanvas:document.createElement('canvas') },
+  2: { ...WD.floors[2], mapImg:new Image(), mapLoaded:false, mapError:false, maskCanvas:document.createElement('canvas'), maskData:null, debugCanvas:document.createElement('canvas') }
 };
 
 function initFloorAssets(fNum) {
@@ -843,12 +902,6 @@ function canMoveTo(cx, cy) {
 }
 
 /* ====== ランダムコイン ====== */
-const COIN_SPOTS = [
-  { floor:1, x:290, y:160 }, { floor:1, x:380, y:160 }, { floor:1, x:420, y:240 },
-  { floor:1, x:180, y:260 }, { floor:1, x:120, y:190 }, { floor:1, x:260, y:270 },
-  { floor:2, x:290, y:220 }, { floor:2, x:360, y:200 }, { floor:2, x:140, y:230 },
-  { floor:2, x:330, y:140 }
-];
 let randomCoin = null, coinTimer = null;
 function spawnRandomCoin() {
   if (state.phase < 4) return;
@@ -881,14 +934,12 @@ function onBButton() {
 }
 
 /* ====== キャラ描画 ====== */
-/* ====== キャラ描画（パーツ作り込み版） ====== */
 function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, angryTimer=0, style='default') {
   ctx.save();
   const shakeX = angryTimer > 0 ? Math.sin(angryTimer * 50) * 1.2 : 0;
   ctx.translate(cx + shakeX, cy);
   ctx.scale(CHAR_SCALE, CHAR_SCALE);
 
-  // 影
   ctx.fillStyle = 'rgba(0,0,0,0.32)';
   ctx.fillRect(-5, -2, 10, 4);
 
@@ -899,20 +950,16 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, a
   const isRec = style === 'reception';
   const brideFlag = isBride || style === 'bride';
 
-  // --- 頭部・髪型ベース ---
   ctx.fillStyle = '#202028';
   ctx.fillRect(px + 3, py, 10, 9);
 
   if (isKoi) {
-    // こいおやじ：白髪＋麦わら帽子
     ctx.fillStyle = '#e5e7eb';
     ctx.fillRect(px + 4, py + 2, 8, 3);
-    // 麦わら帽子のツバ（大きめ）
     ctx.fillStyle = '#92400e';
     ctx.fillRect(px + 0, py + 0, 16, 3);
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(px + 1, py + 0, 14, 2);
-    // 帽子のクラウン＆赤いリボン
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(px + 3, py - 4, 10, 4);
     ctx.fillStyle = '#dc2626';
@@ -920,26 +967,21 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, a
     ctx.fillStyle = '#78350f';
     ctx.fillRect(px + 3, py - 4, 10, 1);
   } else if (brideFlag) {
-    // しんぷ：濃い茶髪＋白いベール＆ティアラ
     ctx.fillStyle = '#3e2723';
     ctx.fillRect(px + 4, py + 1, 8, 4);
-    // ティアラ
     ctx.fillStyle = '#e0f2fe';
     ctx.fillRect(px + 5, py - 2, 6, 2);
     ctx.fillStyle = '#fde047';
     ctx.fillRect(px + 7, py - 3, 2, 2);
-    // ベール（後ろ向き・横向きでふわっと）
     if (dir === 'up') {
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.fillRect(px + 3, py + 1, 10, 8);
     }
   } else {
-    // 通常・新郎・受付の髪
     ctx.fillStyle = isGroom ? '#1f2937' : '#4a3020';
     ctx.fillRect(px + 4, py + 1, 8, 4);
   }
 
-  // --- 顔 ---
   if (dir !== 'up') {
     ctx.fillStyle = '#ffd0a8';
     ctx.fillRect(px + 4, py + 5, 8, 4);
@@ -952,8 +994,6 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, a
     } else if (dir === 'right') {
       ctx.fillRect(px + 10.5, py + 6, 1.5, 2);
     }
-
-    // こいおやじ：白いヒゲ
     if (isKoi) {
       ctx.fillStyle = '#f8fafc';
       if (dir === 'down') {
@@ -970,51 +1010,41 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, a
     ctx.fillRect(px + 4, py + 5, 8, 4);
   }
 
-  // --- 体・衣装 ---
   if (brideFlag) {
-    // しんぷ：ふんわりした純白ドレス（裾広がり）
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(px + 2, py + 9, 12, 8);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(px + 3, py + 10, 10, 6);
     ctx.fillStyle = '#f1f5f9';
     ctx.fillRect(px + 2, py + 14, 12, 3);
-    // ウエストのリボン（薄いピンク）
     if (dir !== 'up') {
       ctx.fillStyle = '#fbcfe8';
       ctx.fillRect(px + 4, py + 12, 8, 1);
     }
   } else if (isGroom) {
-    // しんろう：タキシード＋白シャツ＋蝶ネクタイ
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(px + 3, py + 9, 10, 6);
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(px + 4, py + 10, 8, 4);
     if (dir !== 'up') {
-      // 白シャツ（Vゾーン）
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(px + 6.5, py + 10, 3, 4);
-      // 蝶ネクタイ
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(px + 6, py + 10, 4, 1.5);
     }
   } else if (isKoi) {
-    // こいおやじ：ベージュのシャツ＋カーキの釣りベスト
     ctx.fillStyle = '#374151';
     ctx.fillRect(px + 3, py + 9, 10, 6);
     ctx.fillStyle = '#5f7161';
     ctx.fillRect(px + 4, py + 10, 8, 4);
     if (dir !== 'up') {
-      // 中のシャツ
       ctx.fillStyle = '#fef3c7';
       ctx.fillRect(px + 7, py + 10, 2, 4);
-      // ベストのポケット
       ctx.fillStyle = '#3f4f41';
       ctx.fillRect(px + 4.5, py + 12, 2, 1.5);
       ctx.fillRect(px + 9.5, py + 12, 2, 1.5);
     }
   } else if (isRec) {
-    // うけつけ：ジャケット＋白シャツ＋ネクタイ＋金の名札
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(px + 3, py + 9, 10, 6);
     ctx.fillStyle = colorBody;
@@ -1024,19 +1054,16 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, a
       ctx.fillRect(px + 6.5, py + 10, 3, 3);
       ctx.fillStyle = '#1d4ed8';
       ctx.fillRect(px + 7.5, py + 10, 1, 3);
-      // 金の名札
       ctx.fillStyle = '#fde047';
       ctx.fillRect(px + 9.5, py + 11, 2, 1.5);
     }
   } else {
-    // 通常NPC・ゲスト
     ctx.fillStyle = '#202028';
     ctx.fillRect(px + 3, py + 9, 10, 6);
     ctx.fillStyle = colorBody;
     ctx.fillRect(px + 4, py + 10, 8, 4);
   }
 
-  // --- 足 ---
   const leftY = (frame === 1) ? -1 : 0;
   const rightY = (frame === 3) ? -1 : 0;
   if (!brideFlag) {
@@ -1049,7 +1076,6 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, a
     ctx.fillRect(px + 9, py + 16 + rightY, 3, 2);
   }
 
-  // 怒りマーク
   if (angryTimer > 0) {
     ctx.fillStyle = '#ff3b30';
     ctx.font = 'bold 12px DotGothic16, monospace';
@@ -1058,6 +1084,7 @@ function drawHero(ctx, cx, cy, dir, frame, colorBody='#3870c8', isBride=false, a
   }
   ctx.restore();
 }
+
 function drawSparkle(ctx, x, y, now, colorMain, colorSub) {
   const t = (now * 0.006 + (x + y) * 0.1) % (Math.PI * 2);
   const s = 1.5 + Math.sin(t) * 1.0;
@@ -1069,31 +1096,8 @@ function drawSparkle(ctx, x, y, now, colorMain, colorSub) {
   ctx.restore();
 }
 
-/* ====== 座標定義 ====== */
+/* ====== プレイヤー・NPC取得 ====== */
 const player = { x: 288, y: 250, dir: 'up', running: false, stepTimer: 0, stepPhase: 0, moving: false };
-const GACHA_POS = { x: 312, y: 189 };
-const POND_AREA = { xMin: 351, xMax: 393, yMin: 276, yMax: 293 };
-const STAIRS_1F_TO_2F = { x: 229, yMin: 125, yMax: 143, yCenter: 134 };
-const STAIRS_2F_TO_1F = { x: 243, yMin: 150, yMax: 169, yCenter: 159 };
-const CHAPEL_ALTAR = { x: 64, y: 226 };
-const TREASURE_POS = { x: 68, y: 88 };
-
-const npcsByFloor = {
-  1: [
-    { id:'reception', x:288, y:210, dir:'down',  color:'#e67e22', isBride:false, angryTimer:0, angryMsg:'うけつけ「イテッ！\nものを なげないで ください！」' },
-    { id:'staff',     x:360, y:190, dir:'left',  color:'#27ae60', isBride:false, angryTimer:0, angryMsg:'スタッフ「うわっ、あぶないっ！」' },
-    { id:'guest1',    x:100, y:170, dir:'right', color:'#8e44ad', isBride:false, angryTimer:0, angryMsg:'ゲスト「おっ！ いきなり なんだ！？」' },
-    { id:'brother',   x:382, y:205, dir:'down',  color:'#0ea5e9', isBride:false, angryTimer:0, angryMsg:'おとうと「イテッ！ つりざお あげないぞ！」' },
-    { id:'groom_npc', x:GROOM_SEAT.x, y:GROOM_SEAT.y, dir:'down', color:'#212121', isBride:false, angryTimer:0, angryMsg:'しんろう「イテッ！ なにするんだー！」' },
-    { id:'bride_npc', x:BRIDE_SEAT.x, y:BRIDE_SEAT.y, dir:'down', color:'#ffffff', isBride:true,  angryTimer:0, angryMsg:'しんぷ「きゃっ！ あぶないよー！」' },
-{ id:'koi_oyaji', x:333, y:296, dir:'right', color:'#6b7280', isBride:false, angryTimer:0, angryMsg:'こいおやじ「わしに ぶつけるな！」' },
-  ],
-  2: [
-    { id:'staff2',   x:245, y:225, dir:'right', color:'#27ae60', isBride:false, angryTimer:0, angryMsg:'スタッフ「2Fで なげちゃ ダメだよー！」' },
-    { id:'groom_2f', x:42,  y:218, dir:'right', color:'#212121', isBride:false, angryTimer:0, angryMsg:'しんろう「式の まえに 当てないでー！」' },
-    { id:'bride_2f', x:42,  y:234, dir:'right', color:'#ffffff', isBride:true,  angryTimer:0, angryMsg:'しんぷ「きゃっ！ ドレスが よごれちゃう！」' }
-  ]
-};
 
 function getActiveNpcs() {
   return (npcsByFloor[state.floor] || []).filter(n => {
@@ -1102,19 +1106,6 @@ function getActiveNpcs() {
     return true;
   });
 }
-
-const inspectSpots1F = [
-  { id:'album',  x:355, y:150, label:'おもいでアルバム', text:'ふたりの 大学じだいの しゃしんが\nいっぱい はってある！' },
-  { id:'table',  x:390, y:175, label:'ウエルカムテーブル', text:'かわいい どうぶつたちの\nししゅうハンカチが かざってある！' },
-  { id:'flower', x:355, y:215, label:'あおい おはな', text:'とても きれいな おはなだ。' },
-  { id:'drink',  x:405, y:225, label:'ドリンクバー', text:'「こおり なし」で ちゅうもんできる！' }
-];
-
-const secretItems = [
-  { id:'kw1', x:430, y:260, word:'『きずな』' },
-  { id:'kw2', x:210, y:265, word:'『えがお』' },
-  { id:'kw3', x:95,  y:120, word:'『みらい』' }
-];
 
 /* ====== メッセージ ====== */
 let msgOpen = false, msgFull = '', msgIdx = 0, msgTimer = null, msgAfter = null;
@@ -1134,6 +1125,15 @@ function showMsg(text, afterCb = null) {
     msgIdx++;
     if (msgIdx >= msgFull.length) { clearInterval(msgTimer); msgCursor.style.display = 'block'; }
   }, 24);
+}
+function showMsgSeq(lines, afterCb = null) {
+  if (!lines || lines.length === 0) { if (afterCb) afterCb(); return; }
+  let i = 0;
+  const next = () => {
+    if (i < lines.length - 1) showMsg(lines[i++], next);
+    else showMsg(lines[i], afterCb);
+  };
+  next();
 }
 function advanceMsg() {
   if (!msgOpen) return;
@@ -1200,7 +1200,6 @@ const keyMap = {
   ArrowRight:'right', arrowright:'right', KeyD:'right', d:'right'
 };
 window.addEventListener('keydown', e => {
-  // タイトル画面で D キーを5回押してもデバッグ解放
   if (document.getElementById('ov-title').classList.contains('open')) {
     if (e.key.toLowerCase() === 'd') tapTitleLogo();
     return;
@@ -1240,6 +1239,21 @@ function interact() {
 
   if (state.floor === 1) {
     if (Math.hypot(GACHA_POS.x - fx, GACHA_POS.y - fy) < 14 || Math.hypot(GACHA_POS.x - player.x, GACHA_POS.y - player.y) < 12) {
+      if (state.gachaRattling && !state.hasScrollWallpaper) {
+        state.gachaRattling = false;
+        state.hasScrollWallpaper = true;
+        localStorage.setItem('kiyomizu_scroll_wallpaper', '1');
+        fanfare();
+        renderTitleButtons();
+        showMsg(
+          'がたがたしている ガチャがちゃを\nしらべてみた……！',
+          () => showMsg(
+            '中から 1まいの 古びた かけじくの\n紙が でてきた！\n（タイトルがめん からも いつでも見られるぞ！）',
+            () => openScrollWallpaper()
+          )
+        );
+        return;
+      }
       openMinigame(`gacha.html?coins=${state.coins}`);
       return;
     }
@@ -1279,6 +1293,21 @@ function interact() {
       beep(660, 0.06, 0.04); switchFloor(2, 243, 180, 'down'); return;
     }
   } else {
+    const spot2F = inspectSpots2F.find(s => Math.hypot(s.x - fx, s.y - fy) < 16);
+    if (spot2F) {
+      beep(880, 0.05, 0.04);
+      if (spot2F.isFitting) {
+        if (!state.secretUnlocked) {
+          showMsg(`【${spot2F.label}】\n${spot2F.text}\n（※かくしキーワードを3つ集めると着替えられる！）`);
+        } else {
+          cycleMode();
+        }
+      } else {
+        showMsg(`【${spot2F.label}】\n${spot2F.text}`);
+      }
+      return;
+    }
+
     if (Math.hypot(TREASURE_POS.x - fx, TREASURE_POS.y - fy) < 16 || Math.hypot(TREASURE_POS.x - player.x, TREASURE_POS.y - player.y) < 14) {
       openMinigame('treasure.html');
       return;
@@ -1290,18 +1319,12 @@ function interact() {
 
     if (Math.hypot(CHAPEL_ALTAR.x - fx, CHAPEL_ALTAR.y - fy) < 18) {
       fanfare();
-      showMsg(
-        'しんろう「きょうは いそがしい なか\nきてくれて ほんとうに ありがとう！\n\nみんなと このひを むかえられて\nほんとうに しあわせです！」',
-        () => {
-          showMsg(
-            'しんぷ「これまで わたしたちを\nささえてくれて ありがとう！\n\nきょうは さいこうの 1にちに しようね。\nゆっくり たのしんで いってね！」',
-            () => {
-              state.phase = 4; startCoinSpawner(); updateQuestBar();
-              openMinigame('credits.html');
-            }
-          );
-        }
-      );
+      showMsg(DLG.chapelAltar.groom, () => {
+        showMsg(DLG.chapelAltar.bride, () => {
+          state.phase = 4; startCoinSpawner(); updateQuestBar();
+          openMinigame('credits.html');
+        });
+      });
       return;
     }
   }
@@ -1312,83 +1335,45 @@ function interact() {
     beep(880, 0.05, 0.04);
 
     if (npc.id === 'reception') {
-      if (state.phase === 0) showMsg('うけつけ「ようこそ！\nごしゅうぎぶくろを おねがいします！」\n（カバンから しゅうぎぶくろを とりだそう！）', () => openMinigame('puzzle.html'));
-      else showMsg('うけつけ「ガチャコインは\nx:312 y:189 の ガチャで つかえますよ！」');
-} else if (npc.id === 'koi_oyaji') {
+      if (state.phase === 0) showMsg(DLG.reception.phase0, () => openMinigame('puzzle.html'));
+      else showMsg(DLG.reception.after);
+    } else if (npc.id === 'koi_oyaji') {
       const goldIdx = state.items.findIndex(i => i.name === '金のコイキング' && i.count > 0);
       const normalIdx = state.items.findIndex(i => i.name === 'コイキング' && i.count > 0);
 
       if (!state.koiOyajiMet) {
         state.koiOyajiMet = true;
-        showMsg(
-          'ふしんなおじい「……おお、おまえさんか。\n驚かせて すまんな。わしは こいおやじ じゃ。」',
-          () => showMsg(
-            'こいおやじ「実は 昔、この池で\n金のコイキングを みたことが あるんじゃ……\nもし コイキングを つれたら\nゆずってくれんか？」'
-          )
-        );
+        showMsgSeq(DLG.koi_oyaji.firstMeet);
       } else if (goldIdx >= 0) {
-                state.hasWallpaper = true;
+        state.hasWallpaper = true;
         localStorage.setItem('kiyomizu_koi_wallpaper', '1');
         fanfare();
         updateQuestBar();
-        showMsg(
-          'こいおやじ「……！！\nこ、これじゃあ！！\n金のコイキングじゃあ！！」',
-          () => showMsg(
-            'こいおやじ「昔 みんなに 言ったが\n信じてもらえず、人生 何もうまく\nいかなかったんじゃ……。」',
-            () => showMsg(
-              'こいおやじ「また 見れることを\n夢見ながら、こうして この池で\n余生を 過ごしておった……。」',
-              () => showMsg(
-                'こいおやじ「お礼と いっては なんじゃが、\nわしと 金のコイキングの 自撮り画像を\nスマホの 背景に くれてやるぞい！」',
-                () => openWallpaper()
-              )
-            )
-          )
-        );
+        renderTitleButtons();
+        showMsgSeq(DLG.koi_oyaji.goldReward, () => openWallpaper());
       } else if (normalIdx >= 0) {
         state.items[normalIdx].count -= 1;
         if (state.items[normalIdx].count <= 0) state.items.splice(normalIdx, 1);
         state.coins += 5;
         fanfare();
         updateQuestBar();
-        showMsg(
-          'こいおやじ「おおっ！ 立派な コイキングじゃ！\n1匹 ゆずってくれるか？」',
-          () => showMsg(
-            'こいおやじ「お礼に ガチャコイン 5まい じゃ！」\n（ガチャコイン +5まい！）'
-          )
-        );
+        showMsgSeq(DLG.koi_oyaji.normalTrade);
       } else {
-        showMsg(
-          'こいおやじ「わしは 一度、ここで\n金のコイキングを みたことが あるんじゃ。」',
-          () => showMsg(
-            'こいおやじ「コイキングが つれたら\n1匹 コイン5まいで ゆずって くれんかのう？」'
-          )
-        );
-      }    } else if (npc.id === 'brother') {
+        showMsgSeq(DLG.koi_oyaji.idle);
+      }
+    } else if (npc.id === 'brother') {
       state.brotherTalks += 1;
       if (state.brotherTalks === 5 && !state.hasRod) {
         state.hasRod = true; fanfare();
-        showMsg('しんぷけの おとうと「そんなに はなしかけて\nくれるなら… これ あげるよ！」\n\n【つりざお を てにいれた！】\nまえの 池で つりができるよ！');
+        showMsg(DLG.brother.giveRod);
       } else if (state.hasRod) {
-        showMsg('しんぷけの おとうと「いっぱい つってね！」');
+        showMsg(DLG.brother.after);
       } else {
-        const lines = [
-          'しんぷけの おとうと「きょうは いい天気だね。」',
-          'しんぷけの おとうと「池に 魚が いるらしいよ。」',
-          'しんぷけの おとうと「……ひまなの？」',
-          'しんぷけの おとうと「あと1回 はなしかけたら…？」'
-        ];
+        const lines = DLG.brother.lines;
         showMsg(lines[state.brotherTalks - 1] || lines[0]);
       }
-    } else if (npc.id === 'staff') {
-      showMsg('スタッフ「キラキラ ひかる ばしょは\n[A]ボタンで しらべられるよ！」');
-    } else if (npc.id === 'guest1') {
-      showMsg('ゲスト「KIYOMIZUの かいじょう、\nあおい おはなが とても きれいだなあ！」');
-    } else if (npc.id === 'groom_npc' || npc.id === 'groom_2f') {
-      showMsg('しんろう「きょうは きてくれて ありがとう！」');
-    } else if (npc.id === 'bride_npc' || npc.id === 'bride_2f') {
-      showMsg('しんぷ「ゆっくり たのしんで いってね！」');
-    } else if (npc.id === 'staff2') {
-      showMsg('スタッフ「ひだりしたの チャペルで きょしきです！\nしんぞくひかえしつは しんろうしんぷ せんようです。」');
+    } else if (DLG[npc.id] && DLG[npc.id].talk) {
+      showMsgSeq(DLG[npc.id].talk);
     }
   }
 }
@@ -1412,7 +1397,23 @@ function loop(now) {
 
 function update(dt) {
   const activeNpcs = getActiveNpcs();
-  activeNpcs.forEach(n => { if (n.angryTimer > 0) n.angryTimer = Math.max(0, n.angryTimer - dt); });
+  activeNpcs.forEach(n => {
+    if (n.angryTimer > 0) n.angryTimer = Math.max(0, n.angryTimer - dt);
+    if (n.patrol && n.patrol.length > 0 && !msgOpen) {
+      const target = n.patrol[n.patrolIdx || 0];
+      const dx = target.x - n.x;
+      const dy = target.y - n.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1.5) {
+        n.patrolIdx = ((n.patrolIdx || 0) + 1) % n.patrol.length;
+      } else {
+        const sp = (n.patrolSpeed || 28) * dt;
+        n.x += (dx / dist) * sp;
+        n.y += (dy / dist) * sp;
+        n.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      }
+    }
+  });
   for (let i = bursts.length - 1; i >= 0; i--) { bursts[i].t += dt; if (bursts[i].t >= bursts[i].maxT) bursts.splice(i, 1); }
 
   for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -1496,7 +1497,9 @@ function render(now) {
   }
 
   if (state.floor === 1) {
-    drawSparkle(ctx, GACHA_POS.x, GACHA_POS.y, now, '#f472b6', '#fde047');
+    const gx = state.gachaRattling ? GACHA_POS.x + Math.sin(now * 0.08) * 1.8 : GACHA_POS.x;
+    const gy = state.gachaRattling ? GACHA_POS.y + Math.cos(now * 0.09) * 1.0 : GACHA_POS.y;
+    drawSparkle(ctx, gx, gy, now, state.gachaRattling ? '#ef4444' : '#f472b6', '#fde047');
     if (state.phase >= 1 || showDebug) {
       inspectSpots1F.forEach(s => { if (!state.inspected.has(s.id) || showDebug) drawSparkle(ctx, s.x, s.y, now, '#ffe066', '#ff9800'); });
     }
@@ -1506,25 +1509,17 @@ function render(now) {
     drawSparkle(ctx, STAIRS_2F_TO_1F.x, STAIRS_2F_TO_1F.yCenter, now, '#4fc3f7', '#0288d1');
     drawSparkle(ctx, CHAPEL_ALTAR.x, CHAPEL_ALTAR.y, now, '#ffe066', '#ff9800');
     drawSparkle(ctx, TREASURE_POS.x, TREASURE_POS.y, now, '#fb7185', '#fde047');
+    inspectSpots2F.forEach(s => drawSparkle(ctx, s.x, s.y, now, '#a78bfa', '#ffffff'));
   }
 
- let pColor = '#3870c8', isBride = false, pStyle = 'default';
+  let pColor = '#3870c8', isBride = false, pStyle = 'default';
   if (state.role === 'groom') { pColor = '#1e293b'; pStyle = 'groom'; }
   if (state.role === 'bride') { pColor = '#ffffff'; isBride = true; pStyle = 'bride'; }
-
-  const npcStyleMap = {
-    koi_oyaji: 'koi',
-    groom_npc: 'groom',
-    groom_2f: 'groom',
-    bride_npc: 'bride',
-    bride_2f: 'bride',
-    reception: 'reception'
-  };
 
   const entities = [
     ...getActiveNpcs().map(n => ({
       y: n.y,
-      draw: () => drawHero(ctx, n.x, n.y, n.dir, 0, n.color, n.isBride, n.angryTimer, npcStyleMap[n.id] || 'default')
+      draw: () => drawHero(ctx, n.x, n.y, n.dir, 0, n.color, n.isBride, n.angryTimer, n.style || 'default')
     })),
     { y: player.y, draw: () => drawHero(ctx, player.x, player.y, player.dir, player.moving ? player.stepPhase : 0, pColor, isBride, 0, pStyle) }
   ];
