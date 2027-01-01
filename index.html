@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KIYOMIZU WEDDING RPG</title>
+<title>KURO-INA WEDDING RPG</title>
 <!-- ブラウザのタブ用アイコン（ファビコン） -->
 <link rel="icon" type="image/png" href="icon.png">
 
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 
 <!-- iPhone でホーム画面に追加したときのアプリ名とフルスクリーン風設定 -->
-<meta name="apple-mobile-web-app-title" content="KIYOMIZU RPG">
+<meta name="apple-mobile-web-app-title" content="KURO-INA WEDDING RPG">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
@@ -340,7 +340,7 @@
     <!-- タイトル画面 -->
     <div id="ov-title" class="overlay open">
       <img src="icon.png" alt="icon" class="title-icon" onerror="this.style.display='none'">
-      <div class="game-logo" id="title-logo" onclick="tapTitleLogo()">KIYOMIZU<br>WEDDING RPG</div>
+      <div class="game-logo" id="title-logo" onclick="tapTitleLogo()">KURO-INA<br>WEDDING RPG</div>
       <div class="game-sub" id="title-sub">2027.03.21 SPECIAL EDITION</div>
 
       <div class="title-btns" id="title-btns">
@@ -475,7 +475,7 @@ function renderTitleButtons() {
     html += `<button class="start-btn secondary" onclick="startFresh()">はじめから</button>`;
   } else {
     ov.classList.remove('glitch-mode');
-    logo.innerHTML = 'KIYOMIZU<br>WEDDING RPG';
+    logo.innerHTML = 'KURO-INA<br>WEDDING RPG';
     sub.textContent = '2027.03.21 SPECIAL EDITION';
 
     if (state.gameCleared) {
@@ -567,9 +567,9 @@ function openSecretTrailer() {
 /* ====== ストーリー＆カバンステート ====== */
 const state = {
   gachaRattling: false,
-  hasScrollWallpaper: localStorage.getItem('kiyomizu_scroll_wallpaper') === '1',
+  hasScrollWallpaper: localStorage.getItem('KURO-INA_scroll_wallpaper') === '1',
   koiOyajiMet: false,
-  hasWallpaper: localStorage.getItem('kiyomizu_koi_wallpaper') === '1',
+  hasWallpaper: localStorage.getItem('KURO-INA_koi_wallpaper') === '1',
   floor: 1,
   phase: 0,
   gameCleared: false,
@@ -627,7 +627,7 @@ function debugUnlockAll() {
   state.hasRod = true;
   state.hasDoor = true;
   state.hasWallpaper = true;
-  localStorage.setItem('kiyomizu_koi_wallpaper', '1');
+  localStorage.setItem('KURO-INA_koi_wallpaper', '1');
 
   state.coins = 99;
   state.keywords.add('kw1');
@@ -1151,7 +1151,7 @@ function advanceMsg() {
 let currentArea = '', areaTimer = null;
 function getAreaName(x, y) {
   if (state.floor === 1) {
-    if (x <= 155 && y <= 235) return 'バンケット KIYOMIZU';
+    if (x <= 155 && y <= 235) return 'バンケット KURO-INA';
     if (x <= 220 && y > 235) return 'ガーデンテラス';
     if (x > 155 && x <= 230 && y <= 235) return 'ホワイエ';
     if (x >= 335 && x <= 425) return '東山庭';
@@ -1242,7 +1242,7 @@ function interact() {
       if (state.gachaRattling && !state.hasScrollWallpaper) {
         state.gachaRattling = false;
         state.hasScrollWallpaper = true;
-        localStorage.setItem('kiyomizu_scroll_wallpaper', '1');
+        localStorage.setItem('KURO-INA_scroll_wallpaper', '1');
         fanfare();
         renderTitleButtons();
         showMsg(
@@ -1346,7 +1346,7 @@ function interact() {
         showMsgSeq(DLG.koi_oyaji.firstMeet);
       } else if (goldIdx >= 0) {
         state.hasWallpaper = true;
-        localStorage.setItem('kiyomizu_koi_wallpaper', '1');
+        localStorage.setItem('KURO-INA_koi_wallpaper', '1');
         fanfare();
         updateQuestBar();
         renderTitleButtons();
