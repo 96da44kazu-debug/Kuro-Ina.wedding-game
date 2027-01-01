@@ -46,10 +46,9 @@
     min-height: 76px; margin-bottom: 14px; white-space: pre-line;
   }
   .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  button, a.btn-link {
+  button {
     font-family: 'DotGothic16', monospace; font-size: 14px;
     padding: 9px 18px; border-radius: 8px; border: 2px solid; cursor: pointer;
-    text-decoration: none; display: inline-block;
   }
   #btn-open { background: #dc2626; border-color: #ffe066; color: #fff; }
   #btn-kuroria {
@@ -58,6 +57,25 @@
     box-shadow: 0 0 14px rgba(56, 189, 248, 0.7);
   }
   #btn-close { background: #334155; border-color: #94a3b8; color: #fff; display: none; }
+
+  /* 暗転カットイン用オーバーレイ */
+  #cutin {
+    position: fixed; inset: 0; background: #000;
+    z-index: 100; display: none;
+    flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.45s ease;
+    padding: 20px; text-align: center;
+  }
+  #cutin.show { display: flex; }
+  #cutin.visible { opacity: 1; }
+  #cutin-text {
+    font-size: clamp(20px, 6vw, 30px);
+    color: #fff; letter-spacing: 0.12em;
+    opacity: 0; transform: scale(0.95);
+    transition: opacity 0.5s ease, transform 0.8s ease;
+    text-shadow: 0 0 16px rgba(255,255,255,0.6);
+  }
+  #cutin-text.show { opacity: 1; transform: scale(1); }
 </style>
 </head>
 <body>
@@ -71,12 +89,18 @@
 ほんとうに あけますか？</div>
   <div class="btn-row">
     <button id="btn-open" onclick="openTreasure()">あける！！</button>
-    <a id="btn-kuroria" class="btn-link" href="https://96da44kazu-debug.github.io/kuroria/" target="_top" rel="noopener noreferrer">最後の本当の冒険へ →</a>
+    <button id="btn-kuroria" onclick="goKuroria()">最後の本当の冒険へ →</button>
     <button id="btn-close" onclick="closeTreasure()">もとへ もどる</button>
   </div>
 </div>
 
+<!-- 真っ暗な画面のカットイン -->
+<div id="cutin">
+  <div id="cutin-text">な、なんだここは…？</div>
+</div>
+
 <script>
+const KURORIA_URL = 'https://96da44kazu-debug.github.io/kuroria/';
 const canvas = document.getElementById('fx');
 const ctx = canvas.getContext('2d');
 function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
@@ -149,8 +173,8 @@ function openTreasure() {
     chest.textContent = '👑';
     title.textContent = '✨ 真・結婚おめでとう！ ✨';
     text.textContent =
-      'なかから でてきたのは……\n' +
-      '【えいえんの きずな ＆ 笑顔】だった！\n\n' +
+      'この結婚式のテーマは【ばれー×りか×きょういく】\nただ　裏テーマは……\n' +
+      'オーダーメイド×手作りで感謝を伝えたい！\n\n' +
       '黒田家・稲端下家のみんなと\n' +
       'これからも さいこうの 冒険を！！';
     btnKuroria.style.display = 'inline-block';
@@ -160,6 +184,25 @@ function openTreasure() {
       window.parent.postMessage({ type: 'treasure_opened' }, '*');
     }
   }, 1500);
+}
+
+function goKuroria() {
+  const cutin = document.getElementById('cutin');
+  const cutinText = document.getElementById('cutin-text');
+  cutin.classList.add('show');
+  requestAnimationFrame(() => {
+    cutin.classList.add('visible');
+    setTimeout(() => {
+      cutinText.classList.add('show');
+      setTimeout(() => {
+        if (window.top && window.top !== window) {
+          window.top.location.href = KURORIA_URL;
+        } else {
+          location.href = KURORIA_URL;
+        }
+      }, 1700);
+    }, 650);
+  });
 }
 
 function closeTreasure() {
